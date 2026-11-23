@@ -1,0 +1,324 @@
+/* ==========================================================================
+   Saltline — app-level layout
+   Extends the shared da- token system from @dead-air/ui/theme.css.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Visually hidden but available to screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+body {
+  background-color: var(--da-bg);
+  color: var(--da-text);
+  font-family: var(--da-font-family);
+  font-size: var(--da-font-size-base);
+  line-height: var(--da-line-height);
+  min-height: 100dvh;
+}
+
+/* ==========================================================================
+   App shell
+   ========================================================================== */
+
+.sl-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* Skip-to-content link — visible only on focus */
+.sl-skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--da-space-md);
+  background: var(--da-green);
+  color: var(--da-bg);
+  font-weight: 700;
+  padding: var(--da-space-sm) var(--da-space-md);
+  border-radius: var(--da-radius-sm);
+  z-index: 100;
+  text-decoration: none;
+}
+
+.sl-skip-link:focus-visible {
+  top: var(--da-space-md);
+}
+
+/* ==========================================================================
+   Header
+   ========================================================================== */
+
+.sl-header {
+  background-color: var(--da-bg-raised);
+  border-bottom: 1px solid var(--da-border);
+  padding: var(--da-space-md) var(--da-space-xl);
+  display: flex;
+  align-items: center;
+  gap: var(--da-space-md);
+}
+
+.sl-header__title {
+  font-size: var(--da-font-size-xl);
+  font-weight: 800;
+  color: var(--da-green);
+  letter-spacing: -0.02em;
+}
+
+.sl-header__subtitle {
+  font-size: var(--da-font-size-sm);
+  color: var(--da-text-muted);
+}
+
+/* ==========================================================================
+   Two-column layout
+   ========================================================================== */
+
+.sl-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--da-space-xl);
+  padding: var(--da-space-xl);
+  flex: 1;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .sl-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Call column (left)
+   ========================================================================== */
+
+.sl-call-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-lg);
+}
+
+/* Preset buttons */
+.sl-presets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-xs);
+}
+
+.sl-presets__label {
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
+  color: var(--da-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--da-space-xs);
+}
+
+.sl-presets__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--da-space-sm);
+}
+
+.sl-preset-btn {
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-sm);
+  color: var(--da-text);
+  font-size: var(--da-font-size-sm);
+  padding: var(--da-space-xs) var(--da-space-sm);
+  cursor: pointer;
+  transition: border-color var(--da-transition), background-color var(--da-transition);
+}
+
+.sl-preset-btn:hover,
+.sl-preset-btn:focus-visible {
+  border-color: var(--da-green);
+  background-color: var(--da-green-dim);
+}
+
+/* Input row */
+.sl-input-row {
+  display: flex;
+  gap: var(--da-space-sm);
+}
+
+.sl-input {
+  flex: 1;
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-sm);
+  color: var(--da-text);
+  font-size: var(--da-font-size-base);
+  padding: var(--da-space-sm) var(--da-space-md);
+  transition: border-color var(--da-transition);
+}
+
+.sl-input::placeholder {
+  color: var(--da-text-muted);
+}
+
+.sl-input:focus-visible {
+  outline: var(--da-focus-ring);
+  outline-offset: var(--da-focus-offset);
+  border-color: var(--da-green);
+}
+
+.sl-btn {
+  background-color: var(--da-green);
+  border: none;
+  border-radius: var(--da-radius-sm);
+  color: var(--da-bg);
+  font-size: var(--da-font-size-base);
+  font-weight: 700;
+  padding: var(--da-space-sm) var(--da-space-lg);
+  cursor: pointer;
+  transition: opacity var(--da-transition);
+  white-space: nowrap;
+}
+
+.sl-btn:hover {
+  opacity: 0.85;
+}
+
+.sl-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sl-btn--secondary {
+  background-color: var(--da-bg-raised);
+  color: var(--da-text-muted);
+  border: 1px solid var(--da-border);
+  font-weight: 400;
+}
+
+.sl-btn--secondary:hover {
+  color: var(--da-text);
+  border-color: var(--da-green);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Info column (right)
+   ========================================================================== */
+
+.sl-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-lg);
+}
+
+/* Trusted contact card */
+.sl-contact {
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-green-dim);
+  border-radius: var(--da-radius-md);
+  padding: var(--da-space-md) var(--da-space-lg);
+}
+
+.sl-contact__heading {
+  font-size: var(--da-font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--da-text-muted);
+  margin-bottom: var(--da-space-xs);
+}
+
+.sl-contact__name {
+  font-size: var(--da-font-size-lg);
+  font-weight: 700;
+  color: var(--da-green);
+}
+
+/* Risk level badge — large and prominent */
+.sl-risk-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--da-radius-md);
+  padding: var(--da-space-md) var(--da-space-lg);
+  font-size: var(--da-font-size-xl);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 2px solid transparent;
+  transition: background-color var(--da-transition), color var(--da-transition), border-color var(--da-transition);
+}
+
+.sl-risk-badge--low {
+  background-color: var(--da-green-dim);
+  color: var(--da-green);
+  border-color: var(--da-green);
+}
+
+.sl-risk-badge--medium {
+  background-color: var(--da-yellow-dim);
+  color: var(--da-yellow);
+  border-color: var(--da-yellow);
+}
+
+.sl-risk-badge--high {
+  background-color: var(--da-red-dim);
+  color: var(--da-red);
+  border-color: var(--da-red);
+}
+
+.sl-risk-badge--none {
+  background-color: var(--da-bg-raised);
+  color: var(--da-text-muted);
+  border-color: var(--da-border);
+  font-size: var(--da-font-size-base);
+  font-weight: 400;
+}
+
+/* Family log */
+.sl-log {
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-md);
+  padding: var(--da-space-md) var(--da-space-lg);
+}
+
+.sl-log__heading {
+  font-size: var(--da-font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--da-text-muted);
+  margin-bottom: var(--da-space-sm);
+}
+
+.sl-log__text {
+  font-size: var(--da-font-size-base);
+  color: var(--da-text);
+}
+
+.sl-log__text--empty {
+  color: var(--da-text-muted);
+  font-style: italic;
+}
+
+/* Reset row */
+.sl-reset-row {
+  display: flex;
+  justify-content: flex-end;
+}

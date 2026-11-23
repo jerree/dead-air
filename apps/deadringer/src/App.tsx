@@ -20,23 +20,23 @@ interface Preset {
 
 const PRESETS: Preset[] = [
   {
-    label: "📅 Book",
+    label: "Book",
     text: "Hi, my name is Alice. I'd like to book a leaking tap for tomorrow at 10am.",
   },
   {
-    label: "💬 Quote",
+    label: "Quote",
     text: "How much do you charge for a blocked drain?",
   },
   {
-    label: "🕐 Hours",
+    label: "Hours",
     text: "When are you open?",
   },
   {
-    label: "🚨 Emergency",
+    label: "Emergency",
     text: "Emergency! My hot water pipe has burst and water is flooding the kitchen!",
   },
   {
-    label: "⚠️ Scam",
+    label: "Scam",
     text: "This is the Tax Office. You owe $3,000. Buy gift cards immediately and don't tell anyone or you will face arrest.",
   },
 ];
