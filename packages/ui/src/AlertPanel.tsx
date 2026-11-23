@@ -1,13 +1,9 @@
 // ---------------------------------------------------------------------------
 // AlertPanel
 //
-// Shows an alert message addressed to a contact (e.g. "Ada (daughter)"),
-// or a quiet empty state when no alert is active.
-//
-// Accessibility:
-//   - role="alert" triggers an immediate live-region announcement when
-//     an alert message appears.
-//   - When empty the region is role="status" (polite, non-disruptive).
+// Active: teletype paper slip with OUTBOUND ALERT stamp, dashed top edge.
+// Empty: dark inset panel with NO OUTBOUND TRAFFIC label.
+// Props, exports, and ARIA contracts unchanged from Phase 2.
 // ---------------------------------------------------------------------------
 
 export interface AlertPanelProps {
@@ -34,6 +30,10 @@ export function AlertPanel({
         aria-atomic="true"
         className="da-alert-panel da-alert-panel--active"
       >
+        {/* Rotated stamp */}
+        <span className="da-alert-panel__stamp" aria-hidden="true">
+          Outbound Alert
+        </span>
         {to !== undefined && to.length > 0 && (
           <p className="da-alert-panel__to" aria-label={`Alert for: ${to}`}>
             {to}
@@ -51,7 +51,9 @@ export function AlertPanel({
       aria-atomic="true"
       className="da-alert-panel da-alert-panel--empty"
     >
-      <p className="da-alert-panel__empty">{emptyText}</p>
+      <p className="da-alert-panel__empty">
+        {emptyText}
+      </p>
     </div>
   );
 }

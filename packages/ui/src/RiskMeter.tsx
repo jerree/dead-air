@@ -1,16 +1,13 @@
+import type { CSSProperties } from "react";
 import type { RiskLevel } from "@dead-air/engine";
 
 // ---------------------------------------------------------------------------
 // RiskMeter
 //
-// Displays a 0–100 risk score as a labelled progress bar plus a list of
-// plain-English reasons.
-//
-// Accessibility:
-//   - role="meter" with aria-valuenow / aria-valuemin / aria-valuemax
-//   - aria-label describes what is being measured
-//   - aria-describedby links the bar to the level badge
-//   - Reasons list is a <ul> so screen readers can count items
+// 20-segment VU bar, brass needle, level stamp with CSS shape, signal LEDs.
+// Props, exports, and ARIA contract (role="meter", aria-valuenow/min/max,
+// aria-label, aria-describedby) are unchanged from Phase 2.
+// --da-score is set as an inline custom property for the needle position.
 // ---------------------------------------------------------------------------
 
 export interface RiskMeterProps {
@@ -25,24 +22,31 @@ const LEVEL_LABEL: Record<RiskLevel, string> = {
   high: "High risk",
 };
 
+const LEVEL_STAMP: Record<RiskLevel, string> = {
+  low: "LOW",
+  medium: "MEDIUM",
+  high: "HIGH",
+};
+
 export function RiskMeter({ score, level, reasons }: RiskMeterProps) {
   const levelId = "da-risk-level";
   const clampedScore = Math.min(100, Math.max(0, score));
 
   return (
     <section className="da-risk-meter" aria-label="Risk assessment">
+      {/* Header: THREAT LEVEL + stamp */}
       <div className="da-risk-meter__header">
-        <span className="da-risk-meter__label">Risk</span>
+        <span className="da-risk-meter__label">Threat Level</span>
         <span
           id={levelId}
           className={`da-risk-meter__level da-risk-meter__level--${level}`}
           aria-label={LEVEL_LABEL[level]}
         >
-          {level}
+          {LEVEL_STAMP[level]}
         </span>
       </div>
 
-      {/* Accessible progress bar using role="meter" */}
+      {/* VU bar track with segmented overlay + brass needle */}
       <div
         role="meter"
         aria-valuenow={clampedScore}
@@ -57,19 +61,34 @@ export function RiskMeter({ score, level, reasons }: RiskMeterProps) {
           style={{ width: `${clampedScore}%` }}
           aria-hidden="true"
         />
+        {/* Brass needle at score position */}
+        <div
+          className="da-risk-meter__needle"
+          style={{ "--da-score": `${clampedScore}%` } as CSSProperties}
+          aria-hidden="true"
+        />
       </div>
 
+      {/* Signals list */}
       {reasons.length > 0 && (
-        <ul className="da-risk-meter__reasons" aria-label="Risk signals detected">
-          {reasons.map((reason) => (
-            <li
-              key={reason}
-              className={`da-risk-meter__reason${level === "high" ? " da-risk-meter__reason--high" : ""}`}
-            >
-              {reason}
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="da-risk-meter__signals-heading" aria-hidden="true">
+            Signals Detected
+          </p>
+          <ul
+            className="da-risk-meter__reasons"
+            aria-label="Risk signals detected"
+          >
+            {reasons.map((reason) => (
+              <li
+                key={reason}
+                className={`da-risk-meter__reason da-risk-meter__reason--${level}`}
+              >
+                {reason}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

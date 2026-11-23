@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 // ---------------------------------------------------------------------------
 // PhoneFrame
 //
-// The outer chrome shared by both apps. Renders a semantic <main> landmark
-// with a header showing the caller name and current status, then a body
-// region for child content (transcript, risk meter, alert panel, etc.).
+// Brass-bezel bakelite console around an inset dark screen.
+// Props, exports, and ARIA contracts are unchanged from Phase 2.
+// The root is <section> (not <main>) so the app can own the main landmark.
 // ---------------------------------------------------------------------------
 
 export interface PhoneFrameProps {
@@ -19,15 +19,28 @@ export interface PhoneFrameProps {
 export function PhoneFrame({ caller, status, children }: PhoneFrameProps) {
   return (
     <section className="da-phone" aria-label="Dead Air phone interface">
-      <header className="da-phone__head">
-        <p className="da-phone__caller" aria-label={`Caller: ${caller}`}>
-          {caller}
-        </p>
-        <p className="da-phone__status" aria-live="polite" aria-atomic="true">
-          {status}
-        </p>
-      </header>
-      <div className="da-phone__body">{children}</div>
+      {/* Inset screen */}
+      <div className="da-phone__screen">
+        {/* Screen header: LINE 01 — caller + status LED */}
+        <header className="da-phone__head">
+          <p className="da-phone__caller" aria-label={`Caller: ${caller}`}>
+            {caller}
+          </p>
+          <div className="da-phone__status-wrap">
+            <span className="da-phone__led" aria-hidden="true" />
+            <p
+              className="da-phone__status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {status}
+            </p>
+          </div>
+        </header>
+
+        {/* Transcript scroll area */}
+        <div className="da-phone__body">{children}</div>
+      </div>
     </section>
   );
 }
