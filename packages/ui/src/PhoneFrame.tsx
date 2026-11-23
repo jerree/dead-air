@@ -18,7 +18,7 @@ export interface PhoneFrameProps {
 
 export function PhoneFrame({ caller, status, children }: PhoneFrameProps) {
   return (
-    <main className="da-phone" aria-label="Dead Air phone interface">
+    <section className="da-phone" aria-label="Dead Air phone interface">
       <header className="da-phone__head">
         <p className="da-phone__caller" aria-label={`Caller: ${caller}`}>
           {caller}
@@ -28,6 +28,6 @@ export function PhoneFrame({ caller, status, children }: PhoneFrameProps) {
         </p>
       </header>
       <div className="da-phone__body">{children}</div>
-    </main>
+    </section>
   );
 }

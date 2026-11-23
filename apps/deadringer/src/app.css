@@ -1,0 +1,302 @@
+/* ==========================================================================
+   DeadRinger — app-level layout
+   Extends the shared da- token system from @dead-air/ui/theme.css.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Visually hidden but available to screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+body {
+  background-color: var(--da-bg);
+  color: var(--da-text);
+  font-family: var(--da-font-family);
+  font-size: var(--da-font-size-base);
+  line-height: var(--da-line-height);
+  min-height: 100dvh;
+}
+
+/* ==========================================================================
+   App shell
+   ========================================================================== */
+
+.dr-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* Skip-to-content link — visible only on focus */
+.dr-skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--da-space-md);
+  background: var(--da-amber);
+  color: var(--da-bg);
+  font-weight: 700;
+  padding: var(--da-space-sm) var(--da-space-md);
+  border-radius: var(--da-radius-sm);
+  z-index: 100;
+  text-decoration: none;
+}
+
+.dr-skip-link:focus-visible {
+  top: var(--da-space-md);
+}
+
+/* ==========================================================================
+   Header
+   ========================================================================== */
+
+.dr-header {
+  background-color: var(--da-bg-raised);
+  border-bottom: 1px solid var(--da-border);
+  padding: var(--da-space-md) var(--da-space-xl);
+  display: flex;
+  align-items: center;
+  gap: var(--da-space-md);
+}
+
+.dr-header__title {
+  font-size: var(--da-font-size-xl);
+  font-weight: 800;
+  color: var(--da-amber);
+  letter-spacing: -0.02em;
+}
+
+.dr-header__subtitle {
+  font-size: var(--da-font-size-sm);
+  color: var(--da-text-muted);
+}
+
+/* ==========================================================================
+   Two-column layout
+   ========================================================================== */
+
+.dr-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--da-space-xl);
+  padding: var(--da-space-xl);
+  flex: 1;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .dr-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Call column (left)
+   ========================================================================== */
+
+.dr-call-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-lg);
+}
+
+/* Preset buttons strip */
+.dr-presets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-xs);
+}
+
+.dr-presets__label {
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
+  color: var(--da-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--da-space-xs);
+}
+
+.dr-presets__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--da-space-sm);
+}
+
+.dr-preset-btn {
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-sm);
+  color: var(--da-text);
+  font-size: var(--da-font-size-sm);
+  padding: var(--da-space-xs) var(--da-space-sm);
+  cursor: pointer;
+  transition: border-color var(--da-transition), background-color var(--da-transition);
+}
+
+.dr-preset-btn:hover,
+.dr-preset-btn:focus-visible {
+  border-color: var(--da-amber);
+  background-color: var(--da-amber-dim);
+}
+
+/* Input row */
+.dr-input-row {
+  display: flex;
+  gap: var(--da-space-sm);
+}
+
+.dr-input {
+  flex: 1;
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-sm);
+  color: var(--da-text);
+  font-size: var(--da-font-size-base);
+  padding: var(--da-space-sm) var(--da-space-md);
+  transition: border-color var(--da-transition);
+}
+
+.dr-input::placeholder {
+  color: var(--da-text-muted);
+}
+
+.dr-input:focus-visible {
+  outline: var(--da-focus-ring);
+  outline-offset: var(--da-focus-offset);
+  border-color: var(--da-amber);
+}
+
+.dr-btn {
+  background-color: var(--da-amber);
+  border: none;
+  border-radius: var(--da-radius-sm);
+  color: var(--da-bg);
+  font-size: var(--da-font-size-base);
+  font-weight: 700;
+  padding: var(--da-space-sm) var(--da-space-lg);
+  cursor: pointer;
+  transition: opacity var(--da-transition);
+  white-space: nowrap;
+}
+
+.dr-btn:hover {
+  opacity: 0.85;
+}
+
+.dr-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dr-btn--secondary {
+  background-color: var(--da-bg-raised);
+  color: var(--da-text-muted);
+  border: 1px solid var(--da-border);
+  font-weight: 400;
+}
+
+.dr-btn--secondary:hover {
+  color: var(--da-text);
+  border-color: var(--da-amber);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Info column (right)
+   ========================================================================== */
+
+.dr-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-lg);
+}
+
+/* Summary card */
+.dr-summary {
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-md);
+  padding: var(--da-space-md) var(--da-space-lg);
+}
+
+.dr-summary__heading {
+  font-size: var(--da-font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--da-text-muted);
+  margin-bottom: var(--da-space-sm);
+}
+
+.dr-summary__text {
+  font-size: var(--da-font-size-base);
+  color: var(--da-text);
+}
+
+.dr-summary__text--empty {
+  color: var(--da-text-muted);
+  font-style: italic;
+}
+
+/* Booking card */
+.dr-booking {
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-amber-dim);
+  border-radius: var(--da-radius-md);
+  padding: var(--da-space-md) var(--da-space-lg);
+}
+
+.dr-booking__heading {
+  font-size: var(--da-font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--da-amber);
+  margin-bottom: var(--da-space-sm);
+}
+
+.dr-booking__row {
+  display: flex;
+  gap: var(--da-space-md);
+  flex-wrap: wrap;
+}
+
+.dr-booking__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dr-booking__field-label {
+  font-size: var(--da-font-size-sm);
+  color: var(--da-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dr-booking__field-value {
+  font-size: var(--da-font-size-base);
+  font-weight: 600;
+  color: var(--da-text);
+}
+
+/* New call button row */
+.dr-reset-row {
+  display: flex;
+  justify-content: flex-end;
+}
