@@ -1,0 +1,305 @@
+/* ==========================================================================
+   Dead Air — design tokens
+   Usage: import this file once at the app root.
+   All component styles use the da- prefix (BEM-ish: da-block__element--modifier).
+   ========================================================================== */
+
+:root {
+  /* --- Colour palette --- */
+  --da-bg:          #0d0d0d;   /* near-black background */
+  --da-bg-raised:   #1a1a1a;   /* cards, panels */
+  --da-bg-sunken:   #111111;   /* inset areas */
+
+  --da-text:        #f0ead6;   /* warm off-white — high contrast on near-black */
+  --da-text-muted:  #9a9080;   /* secondary labels */
+
+  --da-amber:       #f5a623;   /* primary accent — receptionist / booking */
+  --da-amber-dim:   #7a5010;   /* dimmed amber for backgrounds */
+
+  --da-green:       #4caf50;   /* safe / low-risk */
+  --da-green-dim:   #1b3a1c;
+
+  --da-red:         #e53935;   /* high risk */
+  --da-red-dim:     #3b0f0e;
+
+  --da-yellow:      #fdd835;   /* medium risk */
+  --da-yellow-dim:  #3d3000;
+
+  --da-border:      #2e2e2e;
+
+  /* --- Focus ring --- */
+  --da-focus-ring:  2px solid #f5a623;
+  --da-focus-offset: 3px;
+
+  /* --- Typography --- */
+  --da-font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --da-font-size-base: 1.125rem;   /* 18px — large readable base */
+  --da-font-size-sm:   0.9375rem;  /* 15px */
+  --da-font-size-lg:   1.375rem;   /* 22px */
+  --da-font-size-xl:   1.75rem;    /* 28px */
+  --da-line-height: 1.6;
+
+  /* --- Spacing --- */
+  --da-space-xs:  0.25rem;
+  --da-space-sm:  0.5rem;
+  --da-space-md:  1rem;
+  --da-space-lg:  1.5rem;
+  --da-space-xl:  2rem;
+
+  /* --- Radii --- */
+  --da-radius-sm: 4px;
+  --da-radius-md: 8px;
+  --da-radius-lg: 12px;
+
+  /* --- Transitions --- */
+  --da-transition: 200ms ease;
+}
+
+/* Global resets for Dead Air pages */
+.da-root {
+  background-color: var(--da-bg);
+  color: var(--da-text);
+  font-family: var(--da-font-family);
+  font-size: var(--da-font-size-base);
+  line-height: var(--da-line-height);
+  min-height: 100dvh;
+}
+
+/* Visible focus ring on all interactive elements */
+*:focus-visible {
+  outline: var(--da-focus-ring);
+  outline-offset: var(--da-focus-offset);
+}
+
+/* Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   PhoneFrame
+   ========================================================================== */
+
+.da-phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-lg);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--da-space-xl) var(--da-space-md);
+}
+
+.da-phone__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-xs);
+  border-bottom: 1px solid var(--da-border);
+  padding-bottom: var(--da-space-md);
+}
+
+.da-phone__caller {
+  font-size: var(--da-font-size-xl);
+  font-weight: 700;
+  color: var(--da-amber);
+  margin: 0;
+}
+
+.da-phone__status {
+  font-size: var(--da-font-size-sm);
+  color: var(--da-text-muted);
+  margin: 0;
+}
+
+.da-phone__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-lg);
+}
+
+/* ==========================================================================
+   Transcript
+   ========================================================================== */
+
+.da-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-sm);
+}
+
+.da-transcript__empty {
+  color: var(--da-text-muted);
+  font-size: var(--da-font-size-sm);
+  font-style: italic;
+  text-align: center;
+  padding: var(--da-space-lg) 0;
+}
+
+.da-transcript__turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-xs);
+  max-width: 85%;
+}
+
+.da-transcript__turn--caller {
+  align-self: flex-start;
+}
+
+.da-transcript__turn--agent {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.da-transcript__label {
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
+  color: var(--da-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.da-transcript__bubble {
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-md);
+  padding: var(--da-space-sm) var(--da-space-md);
+  font-size: var(--da-font-size-base);
+  line-height: var(--da-line-height);
+}
+
+.da-transcript__turn--caller .da-transcript__bubble {
+  border-color: var(--da-amber-dim);
+}
+
+.da-transcript__turn--agent .da-transcript__bubble {
+  border-color: var(--da-border);
+  background-color: var(--da-bg-sunken);
+}
+
+/* ==========================================================================
+   RiskMeter
+   ========================================================================== */
+
+.da-risk-meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-sm);
+}
+
+.da-risk-meter__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.da-risk-meter__label {
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
+  color: var(--da-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.da-risk-meter__level {
+  font-size: var(--da-font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.da-risk-meter__level--low    { color: var(--da-green); }
+.da-risk-meter__level--medium { color: var(--da-yellow); }
+.da-risk-meter__level--high   { color: var(--da-red); }
+
+.da-risk-meter__track {
+  position: relative;
+  height: 12px;
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-sm);
+  overflow: hidden;
+}
+
+.da-risk-meter__fill {
+  height: 100%;
+  border-radius: var(--da-radius-sm);
+  transition: width var(--da-transition), background-color var(--da-transition);
+}
+
+.da-risk-meter__fill--low    { background-color: var(--da-green); }
+.da-risk-meter__fill--medium { background-color: var(--da-yellow); }
+.da-risk-meter__fill--high   { background-color: var(--da-red); }
+
+.da-risk-meter__reasons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-xs);
+}
+
+.da-risk-meter__reason {
+  font-size: var(--da-font-size-sm);
+  color: var(--da-text-muted);
+  padding-left: var(--da-space-md);
+  position: relative;
+}
+
+.da-risk-meter__reason::before {
+  content: "⚠";
+  position: absolute;
+  left: 0;
+  color: var(--da-yellow);
+}
+
+.da-risk-meter__reason--high::before {
+  color: var(--da-red);
+}
+
+/* ==========================================================================
+   AlertPanel
+   ========================================================================== */
+
+.da-alert-panel {
+  border-radius: var(--da-radius-md);
+  padding: var(--da-space-md) var(--da-space-lg);
+  border: 1px solid var(--da-border);
+}
+
+.da-alert-panel--active {
+  background-color: var(--da-red-dim);
+  border-color: var(--da-red);
+}
+
+.da-alert-panel--empty {
+  background-color: var(--da-bg-raised);
+}
+
+.da-alert-panel__to {
+  font-size: var(--da-font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--da-red);
+  margin: 0 0 var(--da-space-xs);
+}
+
+.da-alert-panel__message {
+  font-size: var(--da-font-size-base);
+  color: var(--da-text);
+  margin: 0;
+}
+
+.da-alert-panel__empty {
+  font-size: var(--da-font-size-sm);
+  color: var(--da-text-muted);
+  font-style: italic;
+  margin: 0;
+}
