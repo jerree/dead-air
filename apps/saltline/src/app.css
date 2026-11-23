@@ -1,6 +1,17 @@
 /* ==========================================================================
-   Saltline — app-level layout
+   Saltline — app-level layout  (Pass 2)
+   Channel: CH 02 / GUARDIAN — phosphor green accent.
    Extends the shared da- token system from @dead-air/ui/theme.css.
+   ========================================================================== */
+
+/* --- Channel overrides --------------------------------------------------- */
+.sl-app {
+  --da-accent:      var(--da-green);
+  --da-line-prefix: "LINE 02 — ";
+}
+
+/* ==========================================================================
+   Global reset + base
    ========================================================================== */
 
 *,
@@ -11,7 +22,7 @@
   padding: 0;
 }
 
-/* Visually hidden but available to screen readers */
+/* Visually hidden — accessible to screen readers */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -34,72 +45,206 @@ body {
 }
 
 /* ==========================================================================
-   App shell
+   Full-viewport shell with vignette + scanline overlay
    ========================================================================== */
 
 .sl-app {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 0%, #0c110d 0%, #040605 100%);
+  position: relative;
 }
 
-/* Skip-to-content link — visible only on focus */
+/* Fixed scanline layer */
+.sl-app::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.18) 2px,
+    rgba(0, 0, 0, 0.18) 3px
+  );
+  pointer-events: none;
+  z-index: 1000;
+}
+
+/* Skip-to-content link */
 .sl-skip-link {
   position: absolute;
   top: -100%;
   left: var(--da-space-md);
-  background: var(--da-green);
-  color: var(--da-bg);
+  background: var(--da-brass-hi);
+  color: var(--da-ink);
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
   font-weight: 700;
-  padding: var(--da-space-sm) var(--da-space-md);
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  padding: var(--da-space-xs) var(--da-space-md);
   border-radius: var(--da-radius-sm);
-  z-index: 100;
+  z-index: 1001;
   text-decoration: none;
 }
 
 .sl-skip-link:focus-visible {
-  top: var(--da-space-md);
+  top: var(--da-space-sm);
+  outline: var(--da-focus-ring);
+  outline-offset: var(--da-focus-offset);
 }
 
 /* ==========================================================================
-   Header
+   Masthead
    ========================================================================== */
 
 .sl-header {
-  background-color: var(--da-bg-raised);
+  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
   border-bottom: 1px solid var(--da-border);
-  padding: var(--da-space-md) var(--da-space-xl);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding: var(--da-space-md) var(--da-space-lg);
   display: flex;
   align-items: center;
-  gap: var(--da-space-md);
+  justify-content: space-between;
+  gap: var(--da-space-lg);
+  flex-wrap: wrap;
+}
+
+.sl-header__left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sl-header__platform {
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
+  color: var(--da-line-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 #000;
 }
 
 .sl-header__title {
-  font-size: var(--da-font-size-xl);
-  font-weight: 800;
-  color: var(--da-green);
-  letter-spacing: -0.02em;
+  font-family: var(--da-font-machine);
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--da-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-shadow: 0 0 12px rgba(125, 255, 160, 0.3), 0 1px 0 #000;
 }
 
 .sl-header__subtitle {
-  font-size: var(--da-font-size-sm);
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
   color: var(--da-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  text-shadow: 0 1px 0 #000;
+}
+
+/* Right: channel plate + LEDs + clock */
+.sl-header__right {
+  display: flex;
+  align-items: center;
+  gap: var(--da-space-lg);
+  flex-wrap: wrap;
+}
+
+.sl-header__channel {
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
+  font-weight: 700;
+  color: var(--da-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 #000;
+  border: 1px solid var(--da-accent);
+  padding: 2px var(--da-space-sm);
+}
+
+.sl-header__leds {
+  display: flex;
+  align-items: center;
+  gap: var(--da-space-sm);
+}
+
+.sl-header__led-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.sl-header__led-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--da-line-bright);
+}
+
+.sl-header__led-dot--power {
+  background-color: var(--da-green);
+  box-shadow: 0 0 5px var(--da-green);
+}
+
+.sl-header__led-dot--line {
+  background-color: var(--da-accent);
+  box-shadow: 0 0 5px var(--da-accent);
+}
+
+.sl-header__led-dot--alert {
+  background-color: var(--da-line-bright);
+}
+
+.sl-header__led-label {
+  font-family: var(--da-font-machine);
+  font-size: 0.5625rem;
+  color: var(--da-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+}
+
+.sl-header__clock {
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
+  color: var(--da-text-muted);
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 0 #000;
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .sl-header__led-item--power,
+  .sl-header__led-item--alert {
+    display: none;
+  }
+  .sl-header__right {
+    gap: var(--da-space-md);
+  }
 }
 
 /* ==========================================================================
-   Two-column layout
+   Main layout — 7fr / 4fr desktop, single column mobile
    ========================================================================== */
 
 .sl-layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--da-space-xl);
-  padding: var(--da-space-xl);
-  flex: 1;
+  grid-template-columns: 7fr 4fr;
+  gap: var(--da-space-lg);
+  padding: var(--da-space-lg);
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
   align-items: start;
+  flex: 1;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 899px) {
   .sl-layout {
     grid-template-columns: 1fr;
   }
@@ -112,10 +257,25 @@ body {
 .sl-call-col {
   display: flex;
   flex-direction: column;
-  gap: var(--da-space-lg);
+  gap: var(--da-space-md);
 }
 
-/* Preset buttons */
+/* ==========================================================================
+   Control deck
+   ========================================================================== */
+
+.sl-control-deck {
+  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
+  border: 1px solid var(--da-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
+  padding: var(--da-space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-md);
+}
+
+/* --- Preset keys ---------------------------------------------------------- */
+
 .sl-presets {
   display: flex;
   flex-direction: column;
@@ -123,198 +283,335 @@ body {
 }
 
 .sl-presets__label {
-  font-size: var(--da-font-size-sm);
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
   font-weight: 600;
   color: var(--da-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: var(--da-space-xs);
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 #000;
 }
 
 .sl-presets__grid {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--da-space-sm);
+  gap: var(--da-space-xs);
+}
+
+@media (max-width: 899px) {
+  .sl-presets__grid {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--da-space-xs);
+  }
+  .sl-presets__grid::-webkit-scrollbar {
+    height: 3px;
+  }
+  .sl-presets__grid::-webkit-scrollbar-thumb {
+    background: var(--da-border);
+  }
 }
 
 .sl-preset-btn {
-  background-color: var(--da-bg-raised);
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--da-text-muted);
+  background: linear-gradient(180deg, #1a2219 0%, #0f1510 100%);
   border: 1px solid var(--da-border);
-  border-radius: var(--da-radius-sm);
-  color: var(--da-text);
-  font-size: var(--da-font-size-sm);
-  padding: var(--da-space-xs) var(--da-space-sm);
+  border-top: 1px solid var(--da-brass);
+  min-height: 44px;
+  padding: 0 var(--da-space-md);
   cursor: pointer;
-  transition: border-color var(--da-transition), background-color var(--da-transition);
+  transition: background var(--da-transition), transform var(--da-transition), border-color var(--da-transition);
+  scroll-snap-align: start;
+  flex-shrink: 0;
+  border-radius: 0;
 }
 
-.sl-preset-btn:hover,
+.sl-preset-btn:hover {
+  border-color: var(--da-brass-hi);
+  color: var(--da-text);
+}
+
+.sl-preset-btn:active {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, #0f1510 0%, #0f1510 100%);
+}
+
 .sl-preset-btn:focus-visible {
-  border-color: var(--da-green);
-  background-color: var(--da-green-dim);
+  outline: var(--da-focus-ring);
+  outline-offset: var(--da-focus-offset);
+  border-color: var(--da-brass-hi);
 }
 
-/* Input row */
+/* --- Line-in -------------------------------------------------------------- */
+
+.sl-linein {
+  display: flex;
+  flex-direction: column;
+  gap: var(--da-space-xs);
+}
+
+.sl-linein__label {
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  color: var(--da-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 #000;
+}
+
 .sl-input-row {
   display: flex;
-  gap: var(--da-space-sm);
+  gap: var(--da-space-xs);
+  align-items: stretch;
 }
 
 .sl-input {
   flex: 1;
-  background-color: var(--da-bg-raised);
-  border: 1px solid var(--da-border);
-  border-radius: var(--da-radius-sm);
+  background-color: var(--da-bg-sunken);
+  border: none;
+  border-bottom: 1px solid var(--da-border);
   color: var(--da-text);
+  font-family: var(--da-font-machine);
   font-size: var(--da-font-size-base);
-  padding: var(--da-space-sm) var(--da-space-md);
+  padding: var(--da-space-sm) var(--da-space-sm);
+  outline: none;
   transition: border-color var(--da-transition);
+  border-radius: 0;
 }
 
 .sl-input::placeholder {
   color: var(--da-text-muted);
+  font-style: normal;
 }
 
 .sl-input:focus-visible {
-  outline: var(--da-focus-ring);
-  outline-offset: var(--da-focus-offset);
-  border-color: var(--da-green);
+  border-bottom-color: var(--da-brass-hi);
+  outline: none;
+  box-shadow: 0 1px 0 var(--da-brass-hi);
 }
 
 .sl-btn {
-  background-color: var(--da-green);
-  border: none;
-  border-radius: var(--da-radius-sm);
-  color: var(--da-bg);
-  font-size: var(--da-font-size-base);
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
   font-weight: 700;
-  padding: var(--da-space-sm) var(--da-space-lg);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--da-brass-hi);
+  background: linear-gradient(180deg, #1a2219 0%, #0f1510 100%);
+  border: 1px solid var(--da-brass);
+  border-top-color: var(--da-brass-hi);
+  min-height: 44px;
+  padding: 0 var(--da-space-lg);
   cursor: pointer;
-  transition: opacity var(--da-transition);
+  transition: background var(--da-transition), transform var(--da-transition), opacity var(--da-transition);
   white-space: nowrap;
+  border-radius: 0;
 }
 
 .sl-btn:hover {
-  opacity: 0.85;
+  border-color: var(--da-brass-hi);
+  color: #fff;
+}
+
+.sl-btn:active {
+  transform: translateY(1px);
 }
 
 .sl-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
+.sl-btn:focus-visible {
+  outline: var(--da-focus-ring);
+  outline-offset: var(--da-focus-offset);
+}
+
 .sl-btn--secondary {
-  background-color: var(--da-bg-raised);
   color: var(--da-text-muted);
-  border: 1px solid var(--da-border);
+  border-color: var(--da-border);
+  border-top-color: var(--da-line-bright);
   font-weight: 400;
 }
 
 .sl-btn--secondary:hover {
   color: var(--da-text);
-  border-color: var(--da-green);
-  opacity: 1;
+  border-color: var(--da-brass);
 }
 
 /* ==========================================================================
-   Info column (right)
+   Info column (right): readout panels
    ========================================================================== */
 
 .sl-info-col {
   display: flex;
   flex-direction: column;
-  gap: var(--da-space-lg);
+  gap: var(--da-space-md);
 }
 
-/* Trusted contact card */
+/* Shared readout panel shell */
+.sl-panel-base {
+  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
+  border: 1px solid var(--da-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
+  padding: var(--da-space-md);
+}
+
+.sl-panel-heading {
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--da-text-muted);
+  text-shadow: 0 1px 0 #000;
+  margin-bottom: var(--da-space-sm);
+  border-bottom: 1px solid var(--da-border);
+  padding-bottom: var(--da-space-xs);
+}
+
+/* Trusted contact */
 .sl-contact {
-  background-color: var(--da-bg-raised);
-  border: 1px solid var(--da-green-dim);
-  border-radius: var(--da-radius-md);
-  padding: var(--da-space-md) var(--da-space-lg);
+  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
+  border: 1px solid var(--da-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
+  padding: var(--da-space-md);
 }
 
 .sl-contact__heading {
-  font-size: var(--da-font-size-sm);
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.14em;
   color: var(--da-text-muted);
-  margin-bottom: var(--da-space-xs);
+  text-shadow: 0 1px 0 #000;
+  margin-bottom: var(--da-space-sm);
+  border-bottom: 1px solid var(--da-border);
+  padding-bottom: var(--da-space-xs);
 }
 
 .sl-contact__name {
-  font-size: var(--da-font-size-lg);
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-base);
   font-weight: 700;
-  color: var(--da-green);
+  color: var(--da-accent);
+  text-shadow: 0 0 8px rgba(125, 255, 160, 0.2);
 }
 
-/* Risk level badge — large and prominent */
+/* Risk status plate — rectangular hardware, no rounded card */
 .sl-risk-badge {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: var(--da-radius-md);
-  padding: var(--da-space-md) var(--da-space-lg);
-  font-size: var(--da-font-size-xl);
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  border: 2px solid transparent;
-  transition: background-color var(--da-transition), color var(--da-transition), border-color var(--da-transition);
+  justify-content: space-between;
+  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
+  border: 1px solid var(--da-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
+  padding: var(--da-space-sm) var(--da-space-md);
+  border-radius: 0;
 }
 
-.sl-risk-badge--low {
-  background-color: var(--da-green-dim);
-  color: var(--da-green);
-  border-color: var(--da-green);
-}
-
-.sl-risk-badge--medium {
-  background-color: var(--da-yellow-dim);
-  color: var(--da-yellow);
-  border-color: var(--da-yellow);
-}
-
-.sl-risk-badge--high {
-  background-color: var(--da-red-dim);
-  color: var(--da-red);
-  border-color: var(--da-red);
-}
-
-.sl-risk-badge--none {
-  background-color: var(--da-bg-raised);
+/* Label prefix on the plate */
+.sl-risk-badge::before {
+  content: "STATUS";
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
   color: var(--da-text-muted);
-  border-color: var(--da-border);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 #000;
+}
+
+/* Level word + shape in the badge — reuse risk-meter level styles */
+.sl-risk-badge__level {
+  display: flex;
+  align-items: center;
+  gap: var(--da-space-xs);
+  font-family: var(--da-font-machine);
   font-size: var(--da-font-size-base);
-  font-weight: 400;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+}
+
+.sl-risk-badge__level::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
+.sl-risk-badge--none .sl-risk-badge__level {
+  color: var(--da-text-muted);
+}
+.sl-risk-badge--none .sl-risk-badge__level::before {
+  background-color: var(--da-line-bright);
+}
+
+.sl-risk-badge--low .sl-risk-badge__level {
+  color: var(--da-green);
+}
+.sl-risk-badge--low .sl-risk-badge__level::before {
+  border-radius: 50%;
+  background-color: var(--da-green);
+  box-shadow: 0 0 4px var(--da-green);
+}
+
+.sl-risk-badge--medium .sl-risk-badge__level {
+  color: var(--da-yellow);
+}
+.sl-risk-badge--medium .sl-risk-badge__level::before {
+  background-color: var(--da-yellow);
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+}
+
+.sl-risk-badge--high .sl-risk-badge__level {
+  color: var(--da-red);
+}
+.sl-risk-badge--high .sl-risk-badge__level::before {
+  background-color: var(--da-red);
+  box-shadow: 0 0 4px var(--da-red);
 }
 
 /* Family log */
 .sl-log {
-  background-color: var(--da-bg-raised);
+  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
   border: 1px solid var(--da-border);
-  border-radius: var(--da-radius-md);
-  padding: var(--da-space-md) var(--da-space-lg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
+  padding: var(--da-space-md);
 }
 
 .sl-log__heading {
-  font-size: var(--da-font-size-sm);
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.14em;
   color: var(--da-text-muted);
+  text-shadow: 0 1px 0 #000;
   margin-bottom: var(--da-space-sm);
+  border-bottom: 1px solid var(--da-border);
+  padding-bottom: var(--da-space-xs);
 }
 
 .sl-log__text {
+  font-family: var(--da-font-machine);
   font-size: var(--da-font-size-base);
   color: var(--da-text);
+  line-height: var(--da-line-height);
 }
 
 .sl-log__text--empty {
   color: var(--da-text-muted);
-  font-style: italic;
 }
 
 /* Reset row */

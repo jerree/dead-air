@@ -12,7 +12,7 @@ import type { TranscriptTurn } from "@dead-air/ui";
 // ---------------------------------------------------------------------------
 // Presets
 //
-// Risk levels are confirmed against the engine's signal weights:
+// Risk levels confirmed against engine signal weights:
 //   Bank   — credentials(20) + urgency(15) + secrecy(20) + arrest(25) = 80  → high
 //   Prize  — gift card(30)   + prize(15)   + secrecy(20)               = 65  → high
 //   Family — arrest(25)      + urgency(15) + secrecy(20)               = 60  → high
@@ -62,6 +62,9 @@ const RISK_LABEL: Record<RiskLevel, string> = {
   medium: "Caution",
   high: "High risk",
 };
+
+// Static clock label — decorative
+const CLOCK_LABEL = "00:00:00";
 
 // ---------------------------------------------------------------------------
 // App
@@ -119,89 +122,123 @@ export function App() {
         Skip to main content
       </a>
 
-      {/* Header */}
+      {/* Masthead */}
       <header className="sl-header" role="banner">
-        <div>
+        <div className="sl-header__left">
+          <span className="sl-header__platform" aria-hidden="true">
+            Dead Air // Signal Console
+          </span>
           <h1 className="sl-header__title">Saltline</h1>
           <p className="sl-header__subtitle">
             Scam shield for {DEFAULT_GUARD.protectedName}
           </p>
         </div>
+
+        <div className="sl-header__right" aria-hidden="true">
+          <span className="sl-header__channel">CH 02 / GUARDIAN</span>
+
+          {/* Status LEDs */}
+          <div className="sl-header__leds">
+            <div className="sl-header__led-item sl-header__led-item--power">
+              <span className="sl-header__led-dot sl-header__led-dot--power" />
+              <span className="sl-header__led-label">Power</span>
+            </div>
+            <div className="sl-header__led-item sl-header__led-item--line">
+              <span className="sl-header__led-dot sl-header__led-dot--line" />
+              <span className="sl-header__led-label">Line</span>
+            </div>
+            <div className="sl-header__led-item sl-header__led-item--alert">
+              <span className="sl-header__led-dot sl-header__led-dot--alert" />
+              <span className="sl-header__led-label">Alert</span>
+            </div>
+          </div>
+
+          {/* Static clock */}
+          <span className="sl-header__clock">{CLOCK_LABEL}</span>
+        </div>
       </header>
 
       {/* Main */}
       <main id="sl-main" className="sl-layout">
-        {/* Left column — call interface */}
+        {/* Left column — phone + control deck */}
         <div className="sl-call-col">
           <PhoneFrame caller="Unknown caller" status={callStatus}>
             <Transcript turns={turns} />
           </PhoneFrame>
 
-          {/* Preset buttons */}
-          <section className="sl-presets" aria-label="Preset caller lines">
-            <p className="sl-presets__label" aria-hidden="true">
-              Try a preset
-            </p>
-            <div
-              className="sl-presets__grid"
-              role="group"
-              aria-label="Preset caller messages"
-            >
-              {PRESETS.map((preset) => (
-                <button
-                  key={preset.label}
-                  className="sl-preset-btn"
-                  type="button"
-                  onClick={() => handleSubmit(preset.text)}
-                  aria-label={`Preset: ${preset.text}`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          </section>
+          {/* Control deck */}
+          <div className="sl-control-deck">
+            {/* Preset keys */}
+            <section className="sl-presets" aria-label="Preset caller lines">
+              <p className="sl-presets__label" aria-hidden="true">
+                Preset
+              </p>
+              <div
+                className="sl-presets__grid"
+                role="group"
+                aria-label="Preset caller messages"
+              >
+                {PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    className="sl-preset-btn"
+                    type="button"
+                    onClick={() => handleSubmit(preset.text)}
+                    aria-label={`Preset: ${preset.text}`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-          {/* Text input + Listen button */}
-          <div
-            className="sl-input-row"
-            role="group"
-            aria-label="Enter a caller message"
-          >
-            <label htmlFor="sl-caller-input" className="sr-only">
-              Caller says
-            </label>
-            <input
-              id="sl-caller-input"
-              ref={inputRef}
-              className="sl-input"
-              type="text"
-              value={inputText}
-              placeholder="Type what the caller says…"
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              aria-label="Caller message"
-            />
-            <button
-              className="sl-btn"
-              type="button"
-              onClick={() => handleSubmit(inputText)}
-              disabled={inputText.trim().length === 0}
-              aria-label="Send caller message"
-            >
-              Listen
-            </button>
+            {/* Line-in input */}
+            <div className="sl-linein">
+              <label
+                htmlFor="sl-caller-input"
+                className="sl-linein__label"
+              >
+                Line In
+              </label>
+              <div
+                className="sl-input-row"
+                role="group"
+                aria-label="Enter a caller message"
+              >
+                <input
+                  id="sl-caller-input"
+                  ref={inputRef}
+                  className="sl-input"
+                  type="text"
+                  value={inputText}
+                  placeholder="Type what the caller says…"
+                  onChange={(e) => setInputText(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  aria-label="Caller message"
+                />
+                <button
+                  className="sl-btn"
+                  type="button"
+                  onClick={() => handleSubmit(inputText)}
+                  disabled={inputText.trim().length === 0}
+                  aria-label="Send caller message"
+                >
+                  Listen
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Right column — guardian panel */}
+        {/* Right column — guardian readout panels */}
         <aside className="sl-info-col" aria-label="Guardian panel">
-          {/* Trusted contact card */}
+          {/* Trusted contact */}
           <div className="sl-contact">
             <h2 className="sl-contact__heading">Trusted contact</h2>
             <p className="sl-contact__name">{DEFAULT_GUARD.alertTo}</p>
           </div>
 
-          {/* Prominent risk level badge */}
+          {/* Risk status plate */}
           <div
             className={riskBadgeClass}
             role="status"
@@ -213,17 +250,19 @@ export function App() {
                 : `Risk level: ${RISK_LABEL[riskLevel]}`
             }
           >
-            {lastReply === null ? "No call yet" : RISK_LABEL[riskLevel]}
+            <span className="sl-risk-badge__level">
+              {lastReply === null ? "No call yet" : RISK_LABEL[riskLevel]}
+            </span>
           </div>
 
-          {/* Risk meter with reasons */}
+          {/* Risk meter */}
           <RiskMeter
             score={lastReply?.risk.score ?? 0}
             level={riskLevel}
             reasons={lastReply?.risk.reasons ?? []}
           />
 
-          {/* Alert panel addressed to Ada */}
+          {/* Alert panel */}
           <AlertPanel
             {...(lastReply?.alert !== undefined
               ? { alert: lastReply.alert }
@@ -232,7 +271,7 @@ export function App() {
             emptyText="No alerts for Ada."
           />
 
-          {/* Family log — latest summary */}
+          {/* Family log */}
           <div
             className="sl-log"
             aria-live="polite"

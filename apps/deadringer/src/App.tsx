@@ -41,6 +41,9 @@ const PRESETS: Preset[] = [
   },
 ];
 
+// Static clock label — rendered once, decorative
+const CLOCK_LABEL = "00:00:00";
+
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
@@ -91,80 +94,115 @@ export function App() {
         Skip to main content
       </a>
 
-      {/* Header */}
+      {/* Masthead */}
       <header className="dr-header" role="banner">
-        <div>
-          <h1 className="dr-header__title">☎ DeadRinger</h1>
+        <div className="dr-header__left">
+          <span className="dr-header__platform" aria-hidden="true">
+            Dead Air // Signal Console
+          </span>
+          <h1 className="dr-header__title">DeadRinger</h1>
           <p className="dr-header__subtitle">
             AI receptionist for {DEFAULT_BUSINESS.name}
           </p>
+        </div>
+
+        <div className="dr-header__right" aria-hidden="true">
+          <span className="dr-header__channel">CH 01 / RECEPTION</span>
+
+          {/* Status LEDs */}
+          <div className="dr-header__leds">
+            <div className="dr-header__led-item dr-header__led-item--power">
+              <span className="dr-header__led-dot dr-header__led-dot--power" />
+              <span className="dr-header__led-label">Power</span>
+            </div>
+            <div className="dr-header__led-item dr-header__led-item--line">
+              <span className="dr-header__led-dot dr-header__led-dot--line" />
+              <span className="dr-header__led-label">Line</span>
+            </div>
+            <div className="dr-header__led-item dr-header__led-item--alert">
+              <span className="dr-header__led-dot dr-header__led-dot--alert" />
+              <span className="dr-header__led-label">Alert</span>
+            </div>
+          </div>
+
+          {/* Static clock */}
+          <span className="dr-header__clock">{CLOCK_LABEL}</span>
         </div>
       </header>
 
       {/* Main content */}
       <main id="dr-main" className="dr-layout">
-        {/* Left column — call interface */}
+        {/* Left column — phone + control deck */}
         <div className="dr-call-col">
-          <PhoneFrame
-            caller="Unknown caller"
-            status={callStatus}
-          >
+          <PhoneFrame caller="Unknown caller" status={callStatus}>
             <Transcript turns={turns} />
           </PhoneFrame>
 
-          {/* Preset buttons */}
-          <section className="dr-presets" aria-label="Preset caller lines">
-            <p className="dr-presets__label" aria-hidden="true">
-              Try a preset
-            </p>
-            <div className="dr-presets__grid" role="group" aria-label="Preset caller messages">
-              {PRESETS.map((preset) => (
-                <button
-                  key={preset.label}
-                  className="dr-preset-btn"
-                  type="button"
-                  onClick={() => handleSubmit(preset.text)}
-                  aria-label={`Preset: ${preset.text}`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          </section>
+          {/* Control deck */}
+          <div className="dr-control-deck">
+            {/* Preset keys */}
+            <section className="dr-presets" aria-label="Preset caller lines">
+              <p className="dr-presets__label" aria-hidden="true">
+                Preset
+              </p>
+              <div
+                className="dr-presets__grid"
+                role="group"
+                aria-label="Preset caller messages"
+              >
+                {PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    className="dr-preset-btn"
+                    type="button"
+                    onClick={() => handleSubmit(preset.text)}
+                    aria-label={`Preset: ${preset.text}`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-          {/* Text input + Answer button */}
-          <div
-            className="dr-input-row"
-            role="group"
-            aria-label="Enter a caller message"
-          >
-            <label htmlFor="dr-caller-input" className="sr-only">
-              Caller says
-            </label>
-            <input
-              id="dr-caller-input"
-              ref={inputRef}
-              className="dr-input"
-              type="text"
-              value={inputText}
-              placeholder="Type what the caller says…"
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              aria-label="Caller message"
-            />
-            <button
-              className="dr-btn"
-              type="button"
-              onClick={() => handleSubmit(inputText)}
-              disabled={inputText.trim().length === 0}
-              aria-label="Send caller message"
-            >
-              Answer
-            </button>
+            {/* Line-in input */}
+            <div className="dr-linein">
+              <label
+                htmlFor="dr-caller-input"
+                className="dr-linein__label"
+              >
+                Line In
+              </label>
+              <div
+                className="dr-input-row"
+                role="group"
+                aria-label="Enter a caller message"
+              >
+                <input
+                  id="dr-caller-input"
+                  ref={inputRef}
+                  className="dr-input"
+                  type="text"
+                  value={inputText}
+                  placeholder="Type what the caller says…"
+                  onChange={(e) => setInputText(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  aria-label="Caller message"
+                />
+                <button
+                  className="dr-btn"
+                  type="button"
+                  onClick={() => handleSubmit(inputText)}
+                  disabled={inputText.trim().length === 0}
+                  aria-label="Send caller message"
+                >
+                  Send
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Right column — owner info panel */}
+        {/* Right column — owner readout panels */}
         <aside className="dr-info-col" aria-label="Owner summary panel">
           {/* Owner summary */}
           <div className="dr-summary" aria-live="polite" aria-atomic="true">
@@ -178,7 +216,7 @@ export function App() {
             )}
           </div>
 
-          {/* Booking card — only when a booking exists */}
+          {/* Booking panel — only when a booking exists */}
           {lastReply?.booking !== undefined && (
             <section
               className="dr-booking"
@@ -189,6 +227,7 @@ export function App() {
               <div className="dr-booking__row">
                 <div className="dr-booking__field">
                   <span className="dr-booking__field-label">Service</span>
+                  <span className="dr-booking__field-leader" aria-hidden="true" />
                   <span className="dr-booking__field-value">
                     {lastReply.booking.service}
                   </span>
@@ -196,6 +235,7 @@ export function App() {
                 {lastReply.booking.name !== undefined && (
                   <div className="dr-booking__field">
                     <span className="dr-booking__field-label">Name</span>
+                    <span className="dr-booking__field-leader" aria-hidden="true" />
                     <span className="dr-booking__field-value">
                       {lastReply.booking.name}
                     </span>
@@ -204,6 +244,7 @@ export function App() {
                 {lastReply.booking.when !== undefined && (
                   <div className="dr-booking__field">
                     <span className="dr-booking__field-label">When</span>
+                    <span className="dr-booking__field-leader" aria-hidden="true" />
                     <span className="dr-booking__field-value">
                       {lastReply.booking.when}
                     </span>
