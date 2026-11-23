@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# Keep Kiro configuration in version control.
+# Do NOT add .kiro/ or any sub-folder here: the hackathon requires it in the repo.

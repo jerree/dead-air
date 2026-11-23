@@ -1,0 +1,16 @@
+{
+  "name": "dead-air",
+  "version": "0.0.1",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:deadringer": "npm run dev --workspace=apps/deadringer",
+    "dev:saltline": "npm run dev --workspace=apps/saltline",
+    "test": "npm run test --workspace=packages/engine",
+    "typecheck": "npm run typecheck --workspace=packages/engine",
+    "build": "npm run typecheck && npm run build --workspaces --if-present"
+  }
+}

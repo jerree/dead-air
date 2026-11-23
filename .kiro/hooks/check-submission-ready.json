@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check Kiro artifacts and tests",
+      "description": "Before finishing a session, verify the repo is still submission-ready.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Before you finish: confirm that .kiro/ is not gitignored, that `npm test` passes, and that `npm run typecheck` is clean. If any of these fail, fix them now and then summarise what changed."
+      }
+    }
+  ]
+}

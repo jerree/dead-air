@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test engine on save",
+      "description": "Run engine unit and property tests whenever an engine TypeScript file changes.",
+      "trigger": "PostFileSave",
+      "matcher": "engine.*\\.ts$",
+      "action": { "type": "command", "command": "npm run test --workspace @dead-air/engine" },
+      "timeout": 120
+    }
+  ]
+}
