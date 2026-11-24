@@ -382,7 +382,6 @@ body {
   font-family: var(--da-font-machine);
   font-size: var(--da-font-size-base);
   padding: var(--da-space-sm) var(--da-space-sm);
-  outline: none;
   transition: border-color var(--da-transition);
   border-radius: 0;
 }
@@ -393,8 +392,9 @@ body {
 }
 
 .sl-input:focus-visible {
+  outline: var(--da-focus-ring);
+  outline-offset: var(--da-focus-offset);
   border-bottom-color: var(--da-brass-hi);
-  outline: none;
   box-shadow: 0 1px 0 var(--da-brass-hi);
 }
 
@@ -457,27 +457,6 @@ body {
   gap: var(--da-space-md);
 }
 
-/* Shared readout panel shell */
-.sl-panel-base {
-  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
-  border: 1px solid var(--da-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
-  padding: var(--da-space-md);
-}
-
-.sl-panel-heading {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--da-text-muted);
-  text-shadow: 0 1px 0 #000;
-  margin-bottom: var(--da-space-sm);
-  border-bottom: 1px solid var(--da-border);
-  padding-bottom: var(--da-space-xs);
-}
-
 /* Trusted contact */
 .sl-contact {
   background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
@@ -536,7 +515,7 @@ body {
   align-items: center;
   gap: var(--da-space-xs);
   font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-base);
+  font-size: 1.25rem; /* 20px */
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.10em;

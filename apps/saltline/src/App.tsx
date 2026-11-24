@@ -64,7 +64,7 @@ const RISK_LABEL: Record<RiskLevel, string> = {
 };
 
 // Static clock label — decorative
-const CLOCK_LABEL = "00:00:00";
+const CLOCK_LABEL = "03:47:12";
 
 // ---------------------------------------------------------------------------
 // App
@@ -214,7 +214,6 @@ export function App() {
                   placeholder="Type what the caller says…"
                   onChange={(e) => setInputText(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  aria-label="Caller message"
                 />
                 <button
                   className="sl-btn"

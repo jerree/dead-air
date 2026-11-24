@@ -42,7 +42,7 @@ const PRESETS: Preset[] = [
 ];
 
 // Static clock label — rendered once, decorative
-const CLOCK_LABEL = "00:00:00";
+const CLOCK_LABEL = "03:47:12";
 
 // ---------------------------------------------------------------------------
 // App
@@ -186,7 +186,6 @@ export function App() {
                   placeholder="Type what the caller says…"
                   onChange={(e) => setInputText(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  aria-label="Caller message"
                 />
                 <button
                   className="dr-btn"
@@ -205,7 +204,7 @@ export function App() {
         {/* Right column — owner readout panels */}
         <aside className="dr-info-col" aria-label="Owner summary panel">
           {/* Owner summary */}
-          <div className="dr-summary" aria-live="polite" aria-atomic="true">
+          <div className="dr-summary dr-panel" aria-live="polite" aria-atomic="true">
             <h2 className="dr-summary__heading">Owner summary</h2>
             {lastReply !== null ? (
               <p className="dr-summary__text">{lastReply.summary}</p>
