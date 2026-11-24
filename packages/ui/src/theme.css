@@ -207,6 +207,8 @@
   letter-spacing: 0.14em;
   text-shadow: 0 1px 0 #000;
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* "LINE 01 —" prefix injected via CSS token */
@@ -220,6 +222,8 @@
   display: flex;
   align-items: center;
   gap: var(--da-space-xs);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* LED dot drawn as a pseudo-element on a wrapper span */
@@ -241,6 +245,22 @@
   letter-spacing: 0.10em;
   text-shadow: 0 1px 0 #000;
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .da-phone__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .da-phone__status-wrap {
+    width: 100%;
+  }
 }
 
 /* Transcript scroll area */
@@ -347,6 +367,33 @@
   font-size: var(--da-font-size-base); /* 16px */
   color: #d4f0da;
   text-shadow: 0 0 8px rgba(125, 255, 160, 0.25);
+}
+
+/* Interim turn — dimmed, not final */
+.da-transcript__turn--interim {
+  opacity: 0.45;
+}
+
+.da-transcript__bubble--interim {
+  font-style: italic;
+}
+
+/* Blinking caret for interim text */
+.da-transcript__caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background-color: var(--da-text-muted);
+  vertical-align: text-bottom;
+  margin-left: 2px;
+  animation: da-blink 1.1s step-start infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .da-transcript__caret {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 /* ==========================================================================

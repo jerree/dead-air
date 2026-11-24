@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { respond, DEFAULT_BUSINESS } from "@dead-air/engine";
 import type { EngineReply } from "@dead-air/engine";
 import {
@@ -6,6 +6,8 @@ import {
   Transcript,
   RiskMeter,
   AlertPanel,
+  useVoiceCall,
+  useClock,
 } from "@dead-air/ui";
 import type { TranscriptTurn } from "@dead-air/ui";
 
@@ -41,8 +43,7 @@ const PRESETS: Preset[] = [
   },
 ];
 
-// Static clock label — rendered once, decorative
-const CLOCK_LABEL = "03:47:12";
+const GREETING = `${DEFAULT_BUSINESS.name}, how can I help?`;
 
 // ---------------------------------------------------------------------------
 // App
@@ -53,8 +54,13 @@ export function App() {
   const [inputText, setInputText] = useState("");
   const [lastReply, setLastReply] = useState<EngineReply | null>(null);
   const [callStatus, setCallStatus] = useState("Waiting for caller…");
+  const [live, setLive] = useState(false);
+  const [interimText, setInterimText] = useState("");
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const clock = useClock();
 
+  // --- Engine call (shared by typed input and voice final transcript) -------
   function handleSubmit(text: string) {
     const trimmed = text.trim();
     if (!trimmed) return;
@@ -70,22 +76,97 @@ export function App() {
       { role: "agent", text: reply.reply },
     ]);
     setLastReply(reply);
-    setCallStatus("Connected");
     setInputText("");
-    inputRef.current?.focus();
+    return reply;
   }
 
+  // --- Voice hook -----------------------------------------------------------
+  const voice = useVoiceCall({
+    lang: "en-US",
+    onFinalTranscript: (text) => {
+      setInterimText("");
+      const reply = handleSubmit(text);
+      if (reply) {
+        voice.speak(reply.reply);
+      }
+    },
+    onInterimTranscript: (text) => {
+      setInterimText(text);
+    },
+    onError: (msg) => {
+      setVoiceError(msg);
+      setCallStatus(msg);
+      setInterimText("");
+      if (/permission denied|not supported/i.test(msg)) setLive(false);
+    },
+  });
+
+  // --- Status effect: reflect voice state in phone status ------------------
+  useEffect(() => {
+    if (!live) return;
+    if (voice.speaking) {
+      setCallStatus("LIVE — SPEAKING");
+    } else if (voice.listening) {
+      setCallStatus("LIVE — LISTENING");
+    } else {
+      setCallStatus("LIVE — CONNECTED");
+    }
+  }, [live, voice.speaking, voice.listening]);
+
+  // --- Answer ---------------------------------------------------------------
+  function handleAnswer() {
+    if (!voice.supported) {
+      setVoiceError("Voice not supported in this browser — use typed input.");
+      return;
+    }
+    setLive(true);
+    setVoiceError(null);
+    setCallStatus("LIVE — CONNECTED");
+    voice.start();
+    voice.speak(GREETING);
+  }
+
+  // --- Hang up --------------------------------------------------------------
+  function handleHangUp() {
+    voice.stop();
+    setInterimText("");
+    setLive(false);
+    setCallStatus("Call ended");
+  }
+
+  // --- New call reset -------------------------------------------------------
   function handleReset() {
+    if (live) {
+      voice.stop();
+      setLive(false);
+    }
     setTurns([]);
     setInputText("");
     setLastReply(null);
+    setInterimText("");
+    setVoiceError(null);
     setCallStatus("Waiting for caller…");
     inputRef.current?.focus();
   }
 
+  // --- Typed input (not spoken) --------------------------------------------
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter") handleSubmit(inputText);
+    if (e.key === "Enter") {
+      handleSubmit(inputText);
+      if (!live) setCallStatus("Connected");
+    }
   }
+
+  function handleTypedSend() {
+    handleSubmit(inputText);
+    if (!live) setCallStatus("Connected");
+  }
+
+  // --- LED classes ---------------------------------------------------------
+  const lineLedClass =
+    `dr-header__led-dot dr-header__led-dot--line${voice.listening && !voice.speaking ? " is-listening" : ""}`;
+  const alertLedClass =
+    `dr-header__led-dot dr-header__led-dot--alert${lastReply?.alert !== undefined ? " is-alert" : ""}`;
 
   return (
     <div className="dr-app">
@@ -116,17 +197,17 @@ export function App() {
               <span className="dr-header__led-label">Power</span>
             </div>
             <div className="dr-header__led-item dr-header__led-item--line">
-              <span className="dr-header__led-dot dr-header__led-dot--line" />
+              <span className={lineLedClass} />
               <span className="dr-header__led-label">Line</span>
             </div>
             <div className="dr-header__led-item dr-header__led-item--alert">
-              <span className="dr-header__led-dot dr-header__led-dot--alert" />
+              <span className={alertLedClass} />
               <span className="dr-header__led-label">Alert</span>
             </div>
           </div>
 
-          {/* Static clock */}
-          <span className="dr-header__clock">{CLOCK_LABEL}</span>
+          {/* Live clock */}
+          <span className="dr-header__clock" aria-hidden="true">{clock}</span>
         </div>
       </header>
 
@@ -135,11 +216,42 @@ export function App() {
         {/* Left column — phone + control deck */}
         <div className="dr-call-col">
           <PhoneFrame caller="Unknown caller" status={callStatus}>
-            <Transcript turns={turns} />
+            <Transcript
+              turns={turns}
+              {...(interimText.length > 0 ? { interimText } : {})}
+            />
           </PhoneFrame>
 
           {/* Control deck */}
           <div className="dr-control-deck">
+            {/* Live call row */}
+            <div className="dr-live-row">
+              {!live ? (
+                <button
+                  className="dr-btn dr-btn--answer"
+                  type="button"
+                  onClick={handleAnswer}
+                  aria-label="Answer call and start voice recognition"
+                >
+                  Answer call
+                </button>
+              ) : (
+                <button
+                  className="dr-btn dr-btn--hangup"
+                  type="button"
+                  onClick={handleHangUp}
+                  aria-label="Hang up and stop voice recognition"
+                >
+                  Hang up
+                </button>
+              )}
+              {voiceError !== null && (
+                <span className="dr-live-error" role="alert">
+                  {voiceError}
+                </span>
+              )}
+            </div>
+
             {/* Preset keys */}
             <section className="dr-presets" aria-label="Preset caller lines">
               <p className="dr-presets__label" aria-hidden="true">
@@ -155,7 +267,10 @@ export function App() {
                     key={preset.label}
                     className="dr-preset-btn"
                     type="button"
-                    onClick={() => handleSubmit(preset.text)}
+                    onClick={() => {
+                      handleSubmit(preset.text);
+                      if (!live) setCallStatus("Connected");
+                    }}
                     aria-label={`Preset: ${preset.text}`}
                   >
                     {preset.label}
@@ -166,10 +281,7 @@ export function App() {
 
             {/* Line-in input */}
             <div className="dr-linein">
-              <label
-                htmlFor="dr-caller-input"
-                className="dr-linein__label"
-              >
+              <label htmlFor="dr-caller-input" className="dr-linein__label">
                 Line In
               </label>
               <div
@@ -190,7 +302,7 @@ export function App() {
                 <button
                   className="dr-btn"
                   type="button"
-                  onClick={() => handleSubmit(inputText)}
+                  onClick={handleTypedSend}
                   disabled={inputText.trim().length === 0}
                   aria-label="Send caller message"
                 >

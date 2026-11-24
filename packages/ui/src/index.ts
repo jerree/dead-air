@@ -13,3 +13,8 @@ export type { RiskMeterProps } from "./RiskMeter.js";
 
 export { AlertPanel } from "./AlertPanel.js";
 export type { AlertPanelProps } from "./AlertPanel.js";
+
+export { useVoiceCall } from "./useVoiceCall.js";
+export type { VoiceCallOptions, VoiceCall } from "./useVoiceCall.js";
+
+export { useClock } from "./useClock.js";

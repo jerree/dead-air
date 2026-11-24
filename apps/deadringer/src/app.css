@@ -243,7 +243,7 @@ body {
 
 .dr-layout {
   display: grid;
-  grid-template-columns: 7fr 4fr;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
   gap: var(--da-space-lg);
   padding: var(--da-space-lg);
   max-width: 1440px;
@@ -255,7 +255,7 @@ body {
 
 @media (max-width: 899px) {
   .dr-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -267,6 +267,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--da-space-md);
+  min-width: 0;
 }
 
 /* ==========================================================================
@@ -281,6 +282,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--da-space-md);
+  min-width: 0;
 }
 
 /* --- Preset keys ---------------------------------------------------------- */
@@ -289,6 +291,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--da-space-xs);
+  min-width: 0;
 }
 
 .dr-presets__label {
@@ -306,6 +309,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: var(--da-space-xs);
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (max-width: 899px) {
@@ -383,10 +388,12 @@ body {
   display: flex;
   gap: var(--da-space-xs);
   align-items: stretch;
+  min-width: 0;
 }
 
 .dr-input {
   flex: 1;
+  min-width: 0;
   background-color: var(--da-bg-sunken);
   border: none;
   border-bottom: 1px solid var(--da-border);
@@ -467,6 +474,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--da-space-md);
+  min-width: 0;
 }
 
 /* Shared readout panel shell */
@@ -569,4 +577,78 @@ body {
 .dr-reset-row {
   display: flex;
   justify-content: flex-end;
+}
+
+/* ==========================================================================
+   Live call row (Answer / Hang up)
+   ========================================================================== */
+
+.dr-live-row {
+  display: flex;
+  align-items: center;
+  gap: var(--da-space-sm);
+  flex-wrap: wrap;
+}
+
+/* Answer call button — accent fill */
+.dr-btn--answer {
+  background: linear-gradient(180deg, #2a3d20 0%, #1a2a12 100%);
+  border-color: var(--da-green);
+  border-top-color: var(--da-green);
+  color: var(--da-green);
+}
+
+.dr-btn--answer:hover {
+  background: linear-gradient(180deg, #344d28 0%, #233518 100%);
+  border-color: #a0ffb8;
+  color: #a0ffb8;
+}
+
+/* Hang up button — red */
+.dr-btn--hangup {
+  background: linear-gradient(180deg, #3a1414 0%, #280d0d 100%);
+  border-color: var(--da-red);
+  border-top-color: #ff9080;
+  color: var(--da-red);
+}
+
+.dr-btn--hangup:hover {
+  border-color: #ff9080;
+  color: #ff9080;
+}
+
+/* Error / status line */
+.dr-live-error {
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
+  color: var(--da-red);
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  flex: 1;
+}
+
+/* ==========================================================================
+   LED state modifiers (applied by App.tsx)
+   ========================================================================== */
+
+/* LINE LED pulsing while listening */
+.dr-header__led-dot--line.is-listening {
+  animation: dr-led-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dr-led-pulse {
+  0%, 100% { box-shadow: 0 0 5px var(--da-accent); opacity: 1; }
+  50%       { box-shadow: 0 0 12px var(--da-accent); opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-header__led-dot--line.is-listening {
+    animation: none;
+  }
+}
+
+/* ALERT LED lit when an alert exists */
+.dr-header__led-dot--alert.is-alert {
+  background-color: var(--da-red);
+  box-shadow: 0 0 6px var(--da-red);
 }
