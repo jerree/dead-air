@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { respond, DEFAULT_GUARD } from "@dead-air/engine";
 import type { EngineReply, RiskLevel } from "@dead-air/engine";
 import {
@@ -6,6 +6,8 @@ import {
   Transcript,
   RiskMeter,
   AlertPanel,
+  useVoiceCall,
+  useClock,
 } from "@dead-air/ui";
 import type { TranscriptTurn } from "@dead-air/ui";
 
@@ -63,8 +65,7 @@ const RISK_LABEL: Record<RiskLevel, string> = {
   high: "High risk",
 };
 
-// Static clock label — decorative
-const CLOCK_LABEL = "03:47:12";
+const SILENCE_TIMEOUT_MS = 60_000;
 
 // ---------------------------------------------------------------------------
 // App
@@ -75,11 +76,17 @@ export function App() {
   const [inputText, setInputText] = useState("");
   const [lastReply, setLastReply] = useState<EngineReply | null>(null);
   const [callStatus, setCallStatus] = useState("Waiting for caller…");
+  const [live, setLive] = useState(false);
+  const [interimText, setInterimText] = useState("");
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const clock = useClock();
 
-  function handleSubmit(text: string) {
+  // --- Engine call (shared by typed input and voice final transcript) -------
+  // Returns the reply so voice callbacks can act on risk level.
+  function handleSubmit(text: string): EngineReply | undefined {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed) return undefined;
 
     const reply = respond(trimmed, {
       mode: "guardian",
@@ -92,28 +99,130 @@ export function App() {
       { role: "agent", text: reply.reply },
     ]);
     setLastReply(reply);
-    setCallStatus("Connected");
     setInputText("");
-    inputRef.current?.focus();
+    return reply;
   }
 
+  // --- Voice hook -----------------------------------------------------------
+  const voice = useVoiceCall({
+    lang: "en-US",
+    onFinalTranscript: (text) => {
+      setInterimText("");
+      handleCallerTurn(text);
+    },
+    onInterimTranscript: (text) => {
+      setInterimText(text);
+    },
+    onError: (msg) => {
+      setVoiceError(msg);
+      setCallStatus(msg);
+      setInterimText("");
+      // Fatal errors (permission denied, unsupported) end the live session.
+      if (/permission denied|not supported/i.test(msg)) {
+        setLive(false);
+      }
+    },
+  });
+
+  // --- Submit a caller turn (voice, preset, or typed) ----------------------
+  function handleCallerTurn(text: string) {
+    const reply = handleSubmit(text);
+    // Speak warning on medium/high risk; stay silent on low.
+    if (live && reply && reply.risk.level !== "low") {
+      voice.speak(reply.reply);
+    }
+    return reply;
+  }
+
+  // --- Status effect: reflect voice state in phone status ------------------
+  useEffect(() => {
+    if (!live) return;
+    if (voice.speaking) {
+      setCallStatus("MONITORING — SPEAKING");
+    } else if (voice.listening) {
+      setCallStatus("MONITORING — LISTENING");
+    } else {
+      setCallStatus("MONITORING — CONNECTED");
+    }
+  }, [live, voice.speaking, voice.listening]);
+
+  // --- Silence timeout: 60s without caller speech ends the session ----------
+  useEffect(() => {
+    if (!live || !voice.listening || voice.speaking) return;
+
+    const timer = window.setTimeout(() => {
+      voice.stop();
+      setLive(false);
+      setInterimText("");
+      setVoiceError(null);
+      setCallStatus("Call ended — no response");
+    }, SILENCE_TIMEOUT_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [live, voice.listening, voice.speaking, voice.stop, turns.length, interimText]);
+
+  // --- Monitor call ---------------------------------------------------------
+  function handleMonitor() {
+    if (!voice.supported) {
+      setVoiceError("Voice not supported in this browser — use typed input.");
+      return;
+    }
+    setLive(true);
+    setVoiceError(null);
+    setCallStatus("MONITORING — LISTENING");
+    voice.start();
+    // No greeting — guardian mode listens silently.
+  }
+
+  // --- Hang up --------------------------------------------------------------
+  function handleHangUp() {
+    voice.stop();
+    setInterimText("");
+    setLive(false);
+    setCallStatus("Call ended");
+  }
+
+  // --- New call reset -------------------------------------------------------
   function handleReset() {
+    if (live) {
+      voice.stop();
+      setLive(false);
+    }
     setTurns([]);
     setInputText("");
     setLastReply(null);
+    setInterimText("");
+    setVoiceError(null);
     setCallStatus("Waiting for caller…");
     inputRef.current?.focus();
   }
 
+  // --- Typed input (not spoken) --------------------------------------------
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter") handleSubmit(inputText);
+    if (e.key === "Enter") {
+      handleCallerTurn(inputText);
+      if (!live) setCallStatus("Connected");
+    }
   }
 
+  function handleTypedSend() {
+    handleCallerTurn(inputText);
+    if (!live) setCallStatus("Connected");
+  }
+
+  // --- Derived state --------------------------------------------------------
   const riskLevel: RiskLevel = lastReply?.risk.level ?? "low";
   const riskBadgeClass =
     lastReply === null
       ? "sl-risk-badge sl-risk-badge--none"
       : `sl-risk-badge sl-risk-badge--${riskLevel}`;
+
+  // LINE LED pulses while actively listening (not while speaking)
+  const lineLedClass =
+    `sl-header__led-dot sl-header__led-dot--line${voice.listening && !voice.speaking ? " is-listening" : ""}`;
+  // ALERT LED lights when the last reply has an alert
+  const alertLedClass =
+    `sl-header__led-dot sl-header__led-dot--alert${lastReply?.alert !== undefined ? " is-alert" : ""}`;
 
   return (
     <div className="sl-app">
@@ -144,17 +253,17 @@ export function App() {
               <span className="sl-header__led-label">Power</span>
             </div>
             <div className="sl-header__led-item sl-header__led-item--line">
-              <span className="sl-header__led-dot sl-header__led-dot--line" />
+              <span className={lineLedClass} />
               <span className="sl-header__led-label">Line</span>
             </div>
             <div className="sl-header__led-item sl-header__led-item--alert">
-              <span className="sl-header__led-dot sl-header__led-dot--alert" />
+              <span className={alertLedClass} />
               <span className="sl-header__led-label">Alert</span>
             </div>
           </div>
 
-          {/* Static clock */}
-          <span className="sl-header__clock">{CLOCK_LABEL}</span>
+          {/* Live clock */}
+          <span className="sl-header__clock" aria-hidden="true">{clock}</span>
         </div>
       </header>
 
@@ -163,11 +272,42 @@ export function App() {
         {/* Left column — phone + control deck */}
         <div className="sl-call-col">
           <PhoneFrame caller="Unknown caller" status={callStatus}>
-            <Transcript turns={turns} />
+            <Transcript
+              turns={turns}
+              {...(interimText.length > 0 ? { interimText } : {})}
+            />
           </PhoneFrame>
 
           {/* Control deck */}
           <div className="sl-control-deck">
+            {/* Live call row */}
+            <div className="sl-live-row">
+              {!live ? (
+                <button
+                  className="sl-btn sl-btn--monitor"
+                  type="button"
+                  onClick={handleMonitor}
+                  aria-label="Start monitoring call with voice recognition"
+                >
+                  Monitor call
+                </button>
+              ) : (
+                <button
+                  className="sl-btn sl-btn--hangup"
+                  type="button"
+                  onClick={handleHangUp}
+                  aria-label="Hang up and stop voice recognition"
+                >
+                  Hang up
+                </button>
+              )}
+              {voiceError !== null && (
+                <span className="sl-live-error" role="alert">
+                  {voiceError}
+                </span>
+              )}
+            </div>
+
             {/* Preset keys */}
             <section className="sl-presets" aria-label="Preset caller lines">
               <p className="sl-presets__label" aria-hidden="true">
@@ -183,7 +323,10 @@ export function App() {
                     key={preset.label}
                     className="sl-preset-btn"
                     type="button"
-                    onClick={() => handleSubmit(preset.text)}
+                    onClick={() => {
+                      handleCallerTurn(preset.text);
+                      if (!live) setCallStatus("Connected");
+                    }}
                     aria-label={`Preset: ${preset.text}`}
                   >
                     {preset.label}
@@ -194,10 +337,7 @@ export function App() {
 
             {/* Line-in input */}
             <div className="sl-linein">
-              <label
-                htmlFor="sl-caller-input"
-                className="sl-linein__label"
-              >
+              <label htmlFor="sl-caller-input" className="sl-linein__label">
                 Line In
               </label>
               <div
@@ -218,7 +358,7 @@ export function App() {
                 <button
                   className="sl-btn"
                   type="button"
-                  onClick={() => handleSubmit(inputText)}
+                  onClick={handleTypedSend}
                   disabled={inputText.trim().length === 0}
                   aria-label="Send caller message"
                 >

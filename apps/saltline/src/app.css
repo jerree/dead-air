@@ -598,3 +598,98 @@ body {
   display: flex;
   justify-content: flex-end;
 }
+
+/* ==========================================================================
+   Live call row (Monitor call / Hang up)
+   ========================================================================== */
+
+.sl-live-row {
+  display: flex;
+  align-items: center;
+  gap: var(--da-space-sm);
+  flex-wrap: wrap;
+}
+
+/* Monitor call button — green accent */
+.sl-btn--monitor {
+  background: linear-gradient(180deg, #1a3d28 0%, #0f2a18 100%);
+  border-color: var(--da-green);
+  border-top-color: var(--da-green);
+  color: var(--da-green);
+}
+
+.sl-btn--monitor:hover {
+  background: linear-gradient(180deg, #224d32 0%, #163820 100%);
+  border-color: #a0ffb8;
+  color: #a0ffb8;
+}
+
+/* Hang up button — red */
+.sl-btn--hangup {
+  background: linear-gradient(180deg, #3a1414 0%, #280d0d 100%);
+  border-color: var(--da-red);
+  border-top-color: #ff9080;
+  color: var(--da-red);
+}
+
+.sl-btn--hangup:hover {
+  border-color: #ff9080;
+  color: #ff9080;
+}
+
+/* Error / status line */
+.sl-live-error {
+  font-family: var(--da-font-machine);
+  font-size: var(--da-font-size-label);
+  color: var(--da-red);
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   LED state modifiers
+   ========================================================================== */
+
+/* LINE LED pulsing while listening (not while speaking) */
+.sl-header__led-dot--line.is-listening {
+  animation: sl-led-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes sl-led-pulse {
+  0%, 100% { box-shadow: 0 0 5px var(--da-accent); opacity: 1; }
+  50%       { box-shadow: 0 0 12px var(--da-accent); opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-header__led-dot--line.is-listening {
+    animation: none;
+  }
+}
+
+/* ALERT LED lit when an alert exists */
+.sl-header__led-dot--alert.is-alert {
+  background-color: var(--da-red);
+  box-shadow: 0 0 6px var(--da-red);
+}
+
+/* ==========================================================================
+   Overflow fixes — prevent horizontal blowout in the call column
+   ========================================================================== */
+
+.sl-call-col {
+  min-width: 0;
+}
+
+.sl-presets__grid {
+  min-width: 0;
+}
+
+.sl-input-row {
+  min-width: 0;
+}
+
+.sl-input {
+  min-width: 0;
+}
