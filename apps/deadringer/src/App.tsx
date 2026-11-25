@@ -44,6 +44,7 @@ const PRESETS: Preset[] = [
 ];
 
 const GREETING = `${DEFAULT_BUSINESS.name}, how can I help?`;
+const SILENCE_TIMEOUT_MS = 60_000;
 
 // ---------------------------------------------------------------------------
 // App
@@ -112,6 +113,21 @@ export function App() {
       setCallStatus("LIVE — CONNECTED");
     }
   }, [live, voice.speaking, voice.listening]);
+
+  // --- Auto hang up after 60s of caller silence -----------------------------
+  useEffect(() => {
+    if (!live || !voice.listening || voice.speaking) return;
+
+    const timer = window.setTimeout(() => {
+      voice.stop();
+      setLive(false);
+      setInterimText("");
+      setVoiceError(null);
+      setCallStatus("Call ended — no response");
+    }, SILENCE_TIMEOUT_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [live, voice.listening, voice.speaking, voice.stop, turns.length, interimText]);
 
   // --- Answer ---------------------------------------------------------------
   function handleAnswer() {
