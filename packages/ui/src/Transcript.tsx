@@ -3,9 +3,9 @@ import { useRef, useEffect } from "react";
 // ---------------------------------------------------------------------------
 // Transcript
 //
-// Full-width turn rows with a 2px left rule — no bubbles, no alignment.
-// Caller text: 18px voice font. Agent text: 16px machine with phosphor glow.
-// Auto-scrolls to the newest turn or interim text.
+// Full-width turn rows with a 2px left rule: no bubbles, no alignment.
+// Caller text is 18px, agent text 16px, both in the body font. The agent row's
+// rule uses the channel accent. Auto-scrolls to the newest turn or interim text.
 // ARIA contract (aria-live, aria-relevant, aria-atomic) unchanged.
 //
 // interimText — optional live caller speech before it finalises.

@@ -18,3 +18,5 @@ export { useVoiceCall } from "./useVoiceCall.js";
 export type { VoiceCallOptions, VoiceCall } from "./useVoiceCall.js";
 
 export { useClock } from "./useClock.js";
+export { HalloweenLayer } from "./HalloweenLayer.js";
+export { LivingWeb } from "./LivingWeb.js";

@@ -4,10 +4,11 @@ import type { RiskLevel } from "@dead-air/engine";
 // ---------------------------------------------------------------------------
 // RiskMeter
 //
-// 20-segment VU bar, brass needle, level stamp with CSS shape, signal LEDs.
+// 20-segment bar with a score marker, a level stamp (word + shape + color),
+// and a list of signals. Content only: the app supplies the surrounding panel.
 // Props, exports, and ARIA contract (role="meter", aria-valuenow/min/max,
-// aria-label, aria-describedby) are unchanged from Phase 2.
-// --da-score is set as an inline custom property for the needle position.
+// aria-label, aria-describedby) are unchanged.
+// --da-score is set as an inline custom property for the marker position.
 // ---------------------------------------------------------------------------
 
 export interface RiskMeterProps {
@@ -46,7 +47,7 @@ export function RiskMeter({ score, level, reasons }: RiskMeterProps) {
         </span>
       </div>
 
-      {/* VU bar track with segmented overlay + brass needle */}
+      {/* Segmented bar with a score marker */}
       <div
         role="meter"
         aria-valuenow={clampedScore}
@@ -61,7 +62,7 @@ export function RiskMeter({ score, level, reasons }: RiskMeterProps) {
           style={{ width: `${clampedScore}%` }}
           aria-hidden="true"
         />
-        {/* Brass needle at score position */}
+        {/* Marker at the score position */}
         <div
           className="da-risk-meter__needle"
           style={{ "--da-score": `${clampedScore}%` } as CSSProperties}

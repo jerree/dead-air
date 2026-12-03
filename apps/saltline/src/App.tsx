@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { respond, DEFAULT_GUARD } from "@dead-air/engine";
-import type { EngineReply, RiskLevel } from "@dead-air/engine";
+import { createSession, polishReply, DEFAULT_GUARD } from "@dead-air/engine";
+import type { RiskLevel, Session, SessionReply } from "@dead-air/engine";
 import {
   PhoneFrame,
   Transcript,
@@ -8,6 +8,8 @@ import {
   AlertPanel,
   useVoiceCall,
   useClock,
+  HalloweenLayer,
+  LivingWeb,
 } from "@dead-air/ui";
 import type { TranscriptTurn } from "@dead-air/ui";
 
@@ -67,6 +69,12 @@ const RISK_LABEL: Record<RiskLevel, string> = {
 
 const SILENCE_TIMEOUT_MS = 60_000;
 
+// Some voices read "Ada" as the letters A-D-A. Speak a phonetic spelling
+// instead; the transcript and UI keep the real name.
+function toSpeechText(text: string): string {
+  return text.replace(/\bAda\b/gi, "Ay-duh");
+}
+
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
@@ -74,7 +82,7 @@ const SILENCE_TIMEOUT_MS = 60_000;
 export function App() {
   const [turns, setTurns] = useState<TranscriptTurn[]>([]);
   const [inputText, setInputText] = useState("");
-  const [lastReply, setLastReply] = useState<EngineReply | null>(null);
+  const [lastReply, setLastReply] = useState<SessionReply | null>(null);
   const [callStatus, setCallStatus] = useState("Waiting for caller…");
   const [live, setLive] = useState(false);
   const [interimText, setInterimText] = useState("");
@@ -82,16 +90,55 @@ export function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const clock = useClock();
 
-  // --- Engine call (shared by typed input and voice final transcript) -------
-  // Returns the reply so voice callbacks can act on risk level.
-  function handleSubmit(text: string): EngineReply | undefined {
+  // One session per page. Risk accumulates across every caller turn until
+  // "New call" resets it. Hang up keeps it.
+  const sessionRef = useRef<Session | null>(null);
+  function getSession(): Session {
+    if (sessionRef.current === null) {
+      sessionRef.current = createSession({
+        mode: "guardian",
+        guardian: DEFAULT_GUARD,
+      });
+    }
+    return sessionRef.current;
+  }
+
+  // --- Optional LLM polish bookkeeping --------------------------------------
+  // The session is always authoritative for risk and alerts. The LLM is never
+  // consulted for medium or high risk; on low risk it can only swap reply text.
+  const [replySource, setReplySource] = useState<"AI" | "RULES">("RULES");
+  const epochRef = useRef(0); // bumped by "New call" so late LLM replies are dropped
+  const latestSubmitRef = useRef(0); // only the newest turn's reply is spoken
+  const turnCountRef = useRef(0); // lets us find an agent turn again by index
+  const historyRef = useRef<string[]>([]);
+  const liveRef = useRef(false);
+  useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+
+  // Bumped by Monitor, Hang up, New call, and unmount so a Monitor still
+  // warming up speech cannot start the mic after the call was cancelled.
+  const monitorTokenRef = useRef(0);
+  useEffect(() => {
+    return () => {
+      monitorTokenRef.current += 1;
+    };
+  }, []);
+
+  // --- Engine call (shared by typed input, presets, and voice) --------------
+  // `speak` is true when the call is live; only medium/high risk is spoken.
+  function handleSubmit(text: string, speak = false): SessionReply | undefined {
     const trimmed = text.trim();
     if (!trimmed) return undefined;
 
-    const reply = respond(trimmed, {
-      mode: "guardian",
-      guardian: DEFAULT_GUARD,
-    });
+    const reply = getSession().respond(trimmed); // deterministic reply, shown at once
+
+    const epoch = epochRef.current;
+    const submitId = ++latestSubmitRef.current;
+    const agentIndex = turnCountRef.current + 1;
+    turnCountRef.current += 2;
+    const history = historyRef.current.slice(-12);
+    historyRef.current.push(`Caller: ${trimmed}`);
 
     setTurns((prev) => [
       ...prev,
@@ -100,7 +147,54 @@ export function App() {
     ]);
     setLastReply(reply);
     setInputText("");
+
+    void polishAndFinish({ reply, trimmed, history, epoch, submitId, agentIndex, speak });
     return reply;
+  }
+
+  async function polishAndFinish(args: {
+    reply: SessionReply;
+    trimmed: string;
+    history: string[];
+    epoch: number;
+    submitId: number;
+    agentIndex: number;
+    speak: boolean;
+  }): Promise<void> {
+    const { reply, trimmed, history, epoch, submitId, agentIndex, speak } = args;
+
+    // Guardian medium/high risk never reaches the LLM; any failure falls back.
+    const polished = await polishReply({
+      mode: "guardian",
+      text: trimmed,
+      history,
+      guardian: DEFAULT_GUARD,
+      reply,
+    });
+
+    if (epoch !== epochRef.current) return; // "New call" happened while waiting
+
+    historyRef.current.push(`Agent: ${polished.reply}`);
+    setReplySource(polished.source === "llm" ? "AI" : "RULES");
+
+    if (polished.reply !== reply.reply) {
+      setTurns((prev) =>
+        prev.map((turn, i) =>
+          i === agentIndex && turn.role === "agent" ? { ...turn, text: polished.reply } : turn
+        )
+      );
+    }
+
+    // Speak warnings on medium/high risk (always the deterministic text);
+    // stay silent on low risk. Once, and only for the newest turn.
+    if (
+      speak &&
+      liveRef.current &&
+      reply.risk.level !== "low" &&
+      submitId === latestSubmitRef.current
+    ) {
+      voice.speak(toSpeechText(polished.reply));
+    }
   }
 
   // --- Voice hook -----------------------------------------------------------
@@ -108,7 +202,9 @@ export function App() {
     lang: "en-US",
     onFinalTranscript: (text) => {
       setInterimText("");
-      handleCallerTurn(text);
+      // A final transcript only exists while monitoring, so this turn is live
+      // even if the `live` state closure has not caught up yet.
+      handleSubmit(text, true);
     },
     onInterimTranscript: (text) => {
       setInterimText(text);
@@ -126,12 +222,8 @@ export function App() {
 
   // --- Submit a caller turn (voice, preset, or typed) ----------------------
   function handleCallerTurn(text: string) {
-    const reply = handleSubmit(text);
-    // Speak warning on medium/high risk; stay silent on low.
-    if (live && reply && reply.risk.level !== "low") {
-      voice.speak(reply.reply);
-    }
-    return reply;
+    // While live, medium/high risk replies are spoken; low risk stays silent.
+    return handleSubmit(text, live);
   }
 
   // --- Status effect: reflect voice state in phone status ------------------
@@ -162,20 +254,28 @@ export function App() {
   }, [live, voice.listening, voice.speaking, voice.stop, turns.length, interimText]);
 
   // --- Monitor call ---------------------------------------------------------
-  function handleMonitor() {
+  async function handleMonitor() {
     if (!voice.supported) {
       setVoiceError("Voice not supported in this browser — use typed input.");
       return;
     }
+    const token = ++monitorTokenRef.current;
     setLive(true);
     setVoiceError(null);
-    setCallStatus("MONITORING — LISTENING");
+    setCallStatus("MONITORING — CONNECTED");
+
+    // Chrome can drop the first speak() after a page load. Prime the speech
+    // engine before opening the mic so the first warning is reliable.
+    await voice.warmUpSpeech();
+    if (token !== monitorTokenRef.current) return; // hung up or reset while warming
+
     voice.start();
     // No greeting — guardian mode listens silently.
   }
 
   // --- Hang up --------------------------------------------------------------
   function handleHangUp() {
+    monitorTokenRef.current += 1; // cancel a Monitor still warming up
     voice.stop();
     setInterimText("");
     setLive(false);
@@ -184,10 +284,16 @@ export function App() {
 
   // --- New call reset -------------------------------------------------------
   function handleReset() {
+    monitorTokenRef.current += 1; // cancel a Monitor still warming up
     if (live) {
       voice.stop();
       setLive(false);
     }
+    getSession().reset();
+    epochRef.current += 1; // drop any LLM reply still in flight
+    turnCountRef.current = 0;
+    historyRef.current = [];
+    setReplySource("RULES");
     setTurns([]);
     setInputText("");
     setLastReply(null);
@@ -226,6 +332,7 @@ export function App() {
 
   return (
     <div className="sl-app">
+      <LivingWeb />
       {/* Skip link */}
       <a href="#sl-main" className="sl-skip-link">
         Skip to main content
@@ -234,13 +341,33 @@ export function App() {
       {/* Masthead */}
       <header className="sl-header" role="banner">
         <div className="sl-header__left">
-          <span className="sl-header__platform" aria-hidden="true">
-            Dead Air // Signal Console
+          <span className="sl-header__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 3 5.5 5.5v5.2c0 4.4 2.8 7.8 6.5 9.3 3.7-1.5 6.5-4.9 6.5-9.3V5.5L12 3Z"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              <path
+                d="m9 12 2.1 2.1L15.5 10"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
-          <h1 className="sl-header__title">Saltline</h1>
-          <p className="sl-header__subtitle">
-            Scam shield for {DEFAULT_GUARD.protectedName}
-          </p>
+          <div className="sl-header__brand-copy">
+            <span className="sl-header__platform" aria-hidden="true">
+              Dead Air
+            </span>
+            <h1 className="sl-header__title">Saltline</h1>
+            <p className="sl-header__subtitle">
+              Scam shield for{" "}
+              <span className="sl-header__business">{DEFAULT_GUARD.protectedName}</span>
+            </p>
+          </div>
         </div>
 
         <div className="sl-header__right" aria-hidden="true">
@@ -287,7 +414,7 @@ export function App() {
                   className="sl-btn sl-btn--monitor"
                   type="button"
                   onClick={handleMonitor}
-                  aria-label="Start monitoring call with voice recognition"
+                  aria-label="Monitor call: start voice recognition"
                 >
                   Monitor call
                 </button>
@@ -306,6 +433,12 @@ export function App() {
                   {voiceError}
                 </span>
               )}
+              <span
+                className={`sl-source-badge${replySource === "AI" ? " sl-source-badge--ai" : ""}`}
+              >
+                <span className="sr-only">Reply source: </span>
+                {replySource}
+              </span>
             </div>
 
             {/* Preset keys */}
@@ -327,7 +460,7 @@ export function App() {
                       handleCallerTurn(preset.text);
                       if (!live) setCallStatus("Connected");
                     }}
-                    aria-label={`Preset: ${preset.text}`}
+                    aria-label={`${preset.label} preset: ${preset.text}`}
                   >
                     {preset.label}
                   </button>
@@ -360,7 +493,7 @@ export function App() {
                   type="button"
                   onClick={handleTypedSend}
                   disabled={inputText.trim().length === 0}
-                  aria-label="Send caller message"
+                  aria-label="Listen: send caller message"
                 >
                   Listen
                 </button>
@@ -371,13 +504,7 @@ export function App() {
 
         {/* Right column — guardian readout panels */}
         <aside className="sl-info-col" aria-label="Guardian panel">
-          {/* Trusted contact */}
-          <div className="sl-contact">
-            <h2 className="sl-contact__heading">Trusted contact</h2>
-            <p className="sl-contact__name">{DEFAULT_GUARD.alertTo}</p>
-          </div>
-
-          {/* Risk status plate */}
+          {/* Risk status plate: the hero readout, first in the column */}
           <div
             className={riskBadgeClass}
             role="status"
@@ -395,11 +522,13 @@ export function App() {
           </div>
 
           {/* Risk meter */}
-          <RiskMeter
-            score={lastReply?.risk.score ?? 0}
-            level={riskLevel}
-            reasons={lastReply?.risk.reasons ?? []}
-          />
+          <div className="sl-panel">
+            <RiskMeter
+              score={lastReply?.risk.score ?? 0}
+              level={riskLevel}
+              reasons={lastReply?.risk.reasons ?? []}
+            />
+          </div>
 
           {/* Alert panel */}
           <AlertPanel
@@ -409,6 +538,12 @@ export function App() {
             to={DEFAULT_GUARD.alertTo}
             emptyText="No alerts for Ada."
           />
+
+          {/* Trusted contact: who the alert above is addressed to */}
+          <div className="sl-contact">
+            <h2 className="sl-contact__heading">Trusted contact</h2>
+            <p className="sl-contact__name">{DEFAULT_GUARD.alertTo}</p>
+          </div>
 
           {/* Family log */}
           <div
@@ -440,6 +575,8 @@ export function App() {
           </div>
         </aside>
       </main>
+
+      <HalloweenLayer />
     </div>
   );
 }

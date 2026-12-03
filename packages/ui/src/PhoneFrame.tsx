@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 // ---------------------------------------------------------------------------
 // PhoneFrame
 //
-// Brass-bezel bakelite console around an inset dark screen.
-// Props, exports, and ARIA contracts are unchanged from Phase 2.
+// A raised device frame around a sunken screen: caller and status in the
+// header, transcript content in the scrolling body.
+// Props, exports, and ARIA contracts are unchanged.
 // The root is <section> (not <main>) so the app can own the main landmark.
 // ---------------------------------------------------------------------------
 
@@ -19,9 +20,9 @@ export interface PhoneFrameProps {
 export function PhoneFrame({ caller, status, children }: PhoneFrameProps) {
   return (
     <section className="da-phone" aria-label="Dead Air phone interface">
-      {/* Inset screen */}
+      {/* Screen */}
       <div className="da-phone__screen">
-        {/* Screen header: LINE 01 — caller + status LED */}
+        {/* Header: caller (with the per-app line prefix) and status */}
         <header className="da-phone__head">
           <p className="da-phone__caller" aria-label={`Caller: ${caller}`}>
             {caller}

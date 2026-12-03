@@ -1,17 +1,26 @@
 /* ==========================================================================
-   DeadRinger — app-level layout  (Pass 2)
-   Channel: CH 01 / RECEPTION — amber accent.
-   Extends the shared da- token system from @dead-air/ui/theme.css.
+   DeadRinger: app shell  (modern editorial dark, Phase 2)
+   Channel: CH 01 / RECEPTION, amber accent.
+   Built on the shared --da-* tokens from @dead-air/ui/theme.css.
+
+   Scope: page, masthead, layout, control deck, buttons, readout containers.
+   The shared components (PhoneFrame, Transcript, RiskMeter, AlertPanel) keep
+   their own styles until Phase 3.
    ========================================================================== */
 
-/* --- Channel overrides --------------------------------------------------- */
+/* --- Channel ------------------------------------------------------------- */
 .dr-app {
   --da-accent:      var(--da-amber);
+  --da-accent-dim:  var(--da-amber-dim);
   --da-line-prefix: "LINE 01 — ";
+
+  /* Page geometry shared by the masthead and the main grid. */
+  --dr-page-max: 1440px;
+  --dr-gutter:   clamp(16px, 3vw, 32px);
 }
 
 /* ==========================================================================
-   Global reset + base
+   Reset and page
    ========================================================================== */
 
 *,
@@ -22,7 +31,7 @@
   padding: 0;
 }
 
-/* Visually hidden — accessible to screen readers */
+/* Visually hidden, still available to screen readers */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -38,235 +47,308 @@
 body {
   background-color: var(--da-bg);
   color: var(--da-text);
-  font-family: var(--da-font-family);
+  font-family: var(--da-font-body);
   font-size: var(--da-font-size-base);
   line-height: var(--da-line-height);
   min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
 }
-
-/* ==========================================================================
-   Full-viewport shell with vignette + scanline overlay
-   ========================================================================== */
 
 .dr-app {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  /* Radial vignette */
-  background:
-    radial-gradient(ellipse at 50% 0%, #0c110d 0%, #040605 100%);
   position: relative;
+  background-color: var(--da-bg);
+  color: var(--da-text);
+  font-family: var(--da-font-body);
 }
 
-/* Fixed scanline layer — pointer-events none, low opacity */
-.dr-app::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 2px,
-    rgba(0, 0, 0, 0.18) 2px,
-    rgba(0, 0, 0, 0.18) 3px
-  );
-  pointer-events: none;
-  z-index: 1000;
-}
-
-/* Skip-to-content link */
+/* Skip link: hidden until focused */
 .dr-skip-link {
   position: absolute;
   top: -100%;
   left: var(--da-space-md);
-  background: var(--da-brass-hi);
-  color: var(--da-ink);
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
-  padding: var(--da-space-xs) var(--da-space-md);
+  z-index: 100;
+  padding: var(--da-space-sm) var(--da-space-md);
   border-radius: var(--da-radius-sm);
-  z-index: 1001;
+  background: var(--da-text);
+  color: var(--da-bg);
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
   text-decoration: none;
 }
 
 .dr-skip-link:focus-visible {
   top: var(--da-space-sm);
-  outline: var(--da-focus-ring);
-  outline-offset: var(--da-focus-offset);
 }
 
 /* ==========================================================================
    Masthead
+   Content lines up with the main grid at every width.
    ========================================================================== */
 
 .dr-header {
-  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
-  border-bottom: 1px solid var(--da-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  padding: var(--da-space-md) var(--da-space-lg);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--da-space-lg);
-  flex-wrap: wrap;
+  gap: var(--da-space-md) var(--da-space-lg);
+  padding-block: var(--da-space-lg);
+  padding-inline: max(
+    var(--dr-gutter),
+    calc((100% - var(--dr-page-max)) / 2 + var(--dr-gutter))
+  );
+  background-color: var(--da-bg);
+  border-bottom: 1px solid var(--da-border);
 }
 
-/* Left side of masthead */
 .dr-header__left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* A small editorial seal: a handset over a quiet signal, lit by the channel. */
+.dr-header__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: var(--da-radius-md);
+  background:
+    radial-gradient(
+      120% 120% at 18% 0%,
+      color-mix(in srgb, var(--da-accent) 16%, transparent),
+      transparent 58%
+    ),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.055), transparent 52%),
+    var(--da-bg-raised);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 24px rgba(0, 0, 0, 0.28);
+  color: var(--da-accent);
+}
+
+.dr-header__mark::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--da-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--da-accent) 55%, transparent);
+}
+
+.dr-header__mark svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+}
+
+.dr-header__brand-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .dr-header__platform {
-  font-family: var(--da-font-machine);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--da-font-mono);
   font-size: var(--da-font-size-label);
-  color: var(--da-line-bright);
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
+  color: var(--da-text-muted);
+}
+
+.dr-header__platform::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  flex-shrink: 0;
+  background-color: var(--da-accent);
+  opacity: 0.75;
 }
 
 .dr-header__title {
-  font-family: var(--da-font-machine);
-  font-size: 2.25rem; /* ~36px */
+  font-family: var(--da-font-display);
+  font-size: clamp(1.65rem, 2.2vw, 2rem);
   font-weight: 700;
-  color: var(--da-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  text-shadow: 0 0 12px rgba(255, 179, 71, 0.3), 0 1px 0 #000;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--da-text);
 }
 
 .dr-header__subtitle {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-sm);
+  line-height: 1.4;
   color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
-  text-shadow: 0 1px 0 #000;
 }
 
-/* Right side of masthead: channel plate + LEDs + clock */
+.dr-header__business {
+  color: var(--da-text);
+  font-weight: 600;
+}
+
 .dr-header__right {
   display: flex;
-  align-items: center;
-  gap: var(--da-space-lg);
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--da-space-sm) var(--da-space-lg);
 }
 
+/* Channel: a quiet outlined chip with a small accent dot */
 .dr-header__channel {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 700;
-  color: var(--da-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
-  border: 1px solid var(--da-accent);
-  padding: 2px var(--da-space-sm);
-}
-
-/* LED cluster */
-.dr-header__leds {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--da-space-sm);
-}
-
-.dr-header__led-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.dr-header__led-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--da-line-bright);
-}
-
-/* POWER: always dim green */
-.dr-header__led-dot--power {
-  background-color: var(--da-green);
-  box-shadow: 0 0 5px var(--da-green);
-}
-
-/* LINE: accent colour */
-.dr-header__led-dot--line {
-  background-color: var(--da-accent);
-  box-shadow: 0 0 5px var(--da-accent);
-}
-
-/* ALERT: dim until needed */
-.dr-header__led-dot--alert {
-  background-color: var(--da-line-bright);
-}
-
-.dr-header__led-label {
-  font-family: var(--da-font-machine);
-  font-size: 0.5625rem; /* 9px */
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
-}
-
-/* Static clock */
-.dr-header__clock {
-  font-family: var(--da-font-machine);
+  padding: 6px 12px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: var(--da-radius-sm);
+  font-family: var(--da-font-mono);
   font-size: var(--da-font-size-label);
-  color: var(--da-text-muted);
+  font-weight: 600;
   letter-spacing: 0.08em;
-  text-shadow: 0 1px 0 #000;
+  text-transform: uppercase;
+  color: var(--da-text);
   white-space: nowrap;
 }
 
-/* Mobile: collapse LEDs to LINE only, wrap */
+.dr-header__channel::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--da-accent);
+}
+
+/* Status: small dots, each with a text label */
+.dr-header__leds {
+  display: flex;
+  align-items: center;
+  gap: var(--da-space-md);
+}
+
+.dr-header__led-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dr-header__led-dot {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--da-line-bright); /* off */
+  transition:
+    background-color var(--da-transition),
+    border-color var(--da-transition);
+}
+
+.dr-header__led-dot--power { background-color: var(--da-green); }
+
+/* LINE: a hollow ring when idle, filled while listening. Shape carries the
+   state, so nothing needs to animate. */
+.dr-header__led-dot--line {
+  border: 2px solid var(--da-accent);
+  background-color: transparent;
+}
+
+.dr-header__led-dot--line.is-listening {
+  background-color: var(--da-accent);
+}
+
+/* ALERT: off until an alert exists */
+.dr-header__led-dot--alert.is-alert { background-color: var(--da-red); }
+
+.dr-header__led-label {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+}
+
+.dr-header__clock {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--da-text-muted);
+  white-space: nowrap;
+}
+
+/* Narrow screens: keep only the LINE status */
 @media (max-width: 899px) {
+  .dr-header {
+    padding-block: var(--da-space-md);
+  }
   .dr-header__led-item--power,
   .dr-header__led-item--alert {
     display: none;
   }
   .dr-header__right {
-    gap: var(--da-space-md);
+    gap: var(--da-space-sm) var(--da-space-md);
+  }
+}
+
+@media (max-width: 600px) {
+  .dr-header__left {
+    gap: 12px;
+  }
+  .dr-header__mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 9px;
+  }
+  .dr-header__mark svg {
+    width: 20px;
+    height: 20px;
+  }
+  .dr-header__title {
+    font-size: 1.5rem;
   }
 }
 
 /* ==========================================================================
-   Main layout — 7fr / 4fr desktop, single column mobile
+   Main layout: phone and controls, then readouts
    ========================================================================== */
 
 .dr-layout {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  gap: var(--da-space-lg);
-  padding: var(--da-space-lg);
-  max-width: 1440px;
-  width: 100%;
-  margin: 0 auto;
+  gap: var(--da-space-xl);
   align-items: start;
   flex: 1;
+  width: min(100%, var(--dr-page-max));
+  margin-inline: auto;
+  padding: var(--dr-gutter);
 }
 
 @media (max-width: 899px) {
   .dr-layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--da-space-lg);
   }
 }
-
-/* ==========================================================================
-   Call column (left): phone + control deck
-   ========================================================================== */
 
 .dr-call-col {
   display: flex;
   flex-direction: column;
-  gap: var(--da-space-md);
+  gap: var(--da-space-lg);
   min-width: 0;
 }
 
@@ -275,199 +357,226 @@ body {
    ========================================================================== */
 
 .dr-control-deck {
-  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
-  border: 1px solid var(--da-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
-  padding: var(--da-space-md);
   display: flex;
   flex-direction: column;
-  gap: var(--da-space-md);
+  gap: var(--da-space-lg);
   min-width: 0;
+  padding: var(--da-space-lg);
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-lg);
+  box-shadow: var(--da-shadow-1);
 }
 
-/* --- Preset keys ---------------------------------------------------------- */
+/* --- Small section labels --------------------------------------------------- */
+.dr-presets__label,
+.dr-linein__label {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+}
 
+/* --- Buttons ------------------------------------------------------------------
+   .dr-btn is the primary (accent) button. Modifiers: --answer (same accent),
+   --hangup (danger), --secondary (neutral). */
+.dr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--da-space-lg);
+  border: 1px solid var(--da-accent);
+  border-radius: var(--da-radius-md);
+  background-color: var(--da-accent-dim);
+  color: var(--da-accent);
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--da-transition),
+    border-color var(--da-transition),
+    color var(--da-transition),
+    transform var(--da-transition);
+}
+
+.dr-btn:hover:not(:disabled) {
+  background-color: var(--da-accent);
+  color: var(--da-bg);
+}
+
+.dr-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dr-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dr-btn--hangup {
+  border-color: var(--da-red);
+  background-color: transparent;
+  color: var(--da-red);
+}
+
+.dr-btn--hangup:hover:not(:disabled) {
+  background-color: var(--da-red);
+  color: var(--da-bg);
+}
+
+.dr-btn--secondary {
+  border-color: var(--da-border);
+  background-color: var(--da-bg-elevated);
+  color: var(--da-text);
+}
+
+.dr-btn--secondary:hover:not(:disabled) {
+  border-color: var(--da-border-strong);
+  background-color: var(--da-bg-elevated);
+  color: var(--da-text);
+}
+
+/* --- Live row ---------------------------------------------------------------- */
+.dr-live-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--da-space-sm) var(--da-space-md);
+}
+
+.dr-live-error {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-sm);
+  color: var(--da-red);
+}
+
+/* Reply source: a quiet outlined chip */
+.dr-source-badge {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-sm);
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+}
+
+.dr-source-badge--ai {
+  border-color: var(--da-accent);
+  color: var(--da-accent);
+}
+
+/* --- Presets ----------------------------------------------------------------- */
 .dr-presets {
   display: flex;
   flex-direction: column;
-  gap: var(--da-space-xs);
+  gap: var(--da-space-sm);
   min-width: 0;
 }
 
-.dr-presets__label {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 600;
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
-}
-
-/* Horizontal scroll row on mobile */
 .dr-presets__grid {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--da-space-xs);
+  gap: var(--da-space-sm);
   min-width: 0;
-  max-width: 100%;
 }
 
-@media (max-width: 899px) {
-  .dr-presets__grid {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: var(--da-space-xs);
-  }
-  .dr-presets__grid::-webkit-scrollbar {
-    height: 3px;
-  }
-  .dr-presets__grid::-webkit-scrollbar-thumb {
-    background: var(--da-border);
-  }
-}
-
-/* Physical key */
 .dr-preset-btn {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--da-text-muted);
-  background: linear-gradient(180deg, #1a2219 0%, #0f1510 100%);
-  border: 1px solid var(--da-border);
-  border-top: 1px solid var(--da-brass);
+  flex: 0 0 auto;
   min-height: 44px;
   padding: 0 var(--da-space-md);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-md);
+  background-color: transparent;
+  color: var(--da-text);
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-sm);
+  font-weight: 500;
   cursor: pointer;
-  transition: background var(--da-transition), transform var(--da-transition), border-color var(--da-transition);
-  scroll-snap-align: start;
-  flex-shrink: 0;
-  /* Square corners — no pills */
-  border-radius: 0;
+  transition:
+    background-color var(--da-transition),
+    border-color var(--da-transition),
+    transform var(--da-transition);
 }
 
 .dr-preset-btn:hover {
-  border-color: var(--da-brass-hi);
-  color: var(--da-text);
+  border-color: var(--da-border-strong);
+  background-color: var(--da-bg-elevated);
 }
 
 .dr-preset-btn:active {
   transform: translateY(1px);
-  background: linear-gradient(180deg, #0f1510 0%, #0f1510 100%);
 }
 
-.dr-preset-btn:focus-visible {
-  outline: var(--da-focus-ring);
-  outline-offset: var(--da-focus-offset);
-  border-color: var(--da-brass-hi);
+/* Narrow screens: one scrolling row. Padding leaves room for the focus ring. */
+@media (max-width: 899px) {
+  .dr-presets__grid {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px 6px 8px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--da-border-strong) transparent;
+  }
+  .dr-preset-btn {
+    scroll-snap-align: start;
+  }
 }
 
-/* --- Line-in input ------------------------------------------------------- */
-
+/* --- Line-in ------------------------------------------------------------------ */
 .dr-linein {
   display: flex;
   flex-direction: column;
-  gap: var(--da-space-xs);
-}
-
-.dr-linein__label {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 600;
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
+  gap: var(--da-space-sm);
+  min-width: 0;
 }
 
 .dr-input-row {
   display: flex;
-  gap: var(--da-space-xs);
   align-items: stretch;
+  gap: var(--da-space-sm);
   min-width: 0;
 }
 
 .dr-input {
   flex: 1;
   min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--da-space-md);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-md);
   background-color: var(--da-bg-sunken);
-  border: none;
-  border-bottom: 1px solid var(--da-border);
   color: var(--da-text);
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-base); /* 16px — avoids mobile zoom */
-  padding: var(--da-space-sm) var(--da-space-sm);
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-base); /* 16px: avoids mobile zoom */
   transition: border-color var(--da-transition);
-  border-radius: 0;
 }
 
 .dr-input::placeholder {
   color: var(--da-text-muted);
-  font-style: normal;
 }
 
 .dr-input:focus-visible {
-  outline: var(--da-focus-ring);
-  outline-offset: var(--da-focus-offset);
-  border-bottom-color: var(--da-brass-hi);
-  box-shadow: 0 1px 0 var(--da-brass-hi);
-}
-
-.dr-btn {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--da-brass-hi);
-  background: linear-gradient(180deg, #1a2219 0%, #0f1510 100%);
-  border: 1px solid var(--da-brass);
-  border-top-color: var(--da-brass-hi);
-  min-height: 44px;
-  padding: 0 var(--da-space-lg);
-  cursor: pointer;
-  transition: background var(--da-transition), transform var(--da-transition), opacity var(--da-transition);
-  white-space: nowrap;
-  border-radius: 0;
-}
-
-.dr-btn:hover {
-  border-color: var(--da-brass-hi);
-  color: #fff;
-}
-
-.dr-btn:active {
-  transform: translateY(1px);
-}
-
-.dr-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.dr-btn:focus-visible {
-  outline: var(--da-focus-ring);
-  outline-offset: var(--da-focus-offset);
-}
-
-.dr-btn--secondary {
-  color: var(--da-text-muted);
-  border-color: var(--da-border);
-  border-top-color: var(--da-line-bright);
-  font-weight: 400;
-}
-
-.dr-btn--secondary:hover {
-  color: var(--da-text);
-  border-color: var(--da-brass);
+  border-color: var(--da-accent);
 }
 
 /* ==========================================================================
-   Info column (right): readout panels
+   Readout column
+   One surface language for every panel. Shared components that bring their own
+   surface (the alert slip) are not wrapped again.
    ========================================================================== */
 
 .dr-info-col {
@@ -477,178 +586,193 @@ body {
   min-width: 0;
 }
 
-/* Shared readout panel shell */
-.dr-panel {
-  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
+.dr-panel,
+.dr-booking {
+  min-width: 0;
+  padding: var(--da-space-md) var(--da-space-lg);
+  background-color: var(--da-bg-raised);
   border: 1px solid var(--da-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
-  padding: var(--da-space-md) var(--da-space-md);
+  border-radius: var(--da-radius-lg);
+  box-shadow: var(--da-shadow-1);
 }
 
-/* Summary */
-.dr-summary__heading {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--da-text-muted);
-  text-shadow: 0 1px 0 #000;
+.dr-summary__heading,
+.dr-booking__heading {
   margin-bottom: var(--da-space-sm);
-  border-bottom: 1px solid var(--da-border);
-  padding-bottom: var(--da-space-xs);
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
 }
 
 .dr-summary__text {
-  font-family: var(--da-font-machine);
+  font-family: var(--da-font-body);
   font-size: var(--da-font-size-base);
-  color: var(--da-text);
   line-height: var(--da-line-height);
+  color: var(--da-text);
 }
 
 .dr-summary__text--empty {
   color: var(--da-text-muted);
-  font-style: normal;
 }
 
-/* Booking */
+/* Booking: a live receipt. One row per fact, a hairline between rows.
+   Partial bookings show only the facts collected so far. */
 .dr-booking {
-  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
-  border: 1px solid var(--da-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px #000;
-  padding: var(--da-space-md);
+  transition: border-color var(--da-transition);
 }
 
-.dr-booking__heading {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--da-accent);
-  text-shadow: 0 1px 0 #000;
-  margin-bottom: var(--da-space-sm);
-  border-bottom: 1px solid var(--da-border);
-  padding-bottom: var(--da-space-xs);
+/* Confirmed is obvious at a glance: the whole panel turns green. */
+.dr-booking--confirmed {
+  border-color: var(--da-green);
 }
 
-/* Dotted-leader rows */
 .dr-booking__row {
   display: flex;
   flex-direction: column;
-  gap: var(--da-space-xs);
 }
 
 .dr-booking__field {
   display: flex;
-  align-items: baseline;
-  gap: 0;
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-base);
+  flex-wrap: wrap; /* a long value or the status chip drops to its own line */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--da-space-xs) var(--da-space-md);
+  padding-block: var(--da-space-sm);
+  border-top: 1px solid var(--da-border);
+}
+
+.dr-booking__field:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.dr-booking__field:last-child {
+  padding-bottom: 0;
 }
 
 .dr-booking__field-label {
-  font-size: var(--da-font-size-label);
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
   flex-shrink: 0;
-  min-width: 5rem;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
 }
 
-/* Dotted leader */
-.dr-booking__field-leader {
-  flex: 1;
-  border-bottom: 1px dotted var(--da-border);
-  margin: 0 var(--da-space-xs);
-  min-width: var(--da-space-md);
-  align-self: center;
-  margin-bottom: 3px;
+.dr-booking__field-value,
+.dr-booking__status {
+  /* stays right-aligned even when it wraps onto its own line */
+  margin-left: auto;
 }
 
 .dr-booking__field-value {
+  min-width: 0;
+  font-family: var(--da-font-body);
   font-size: var(--da-font-size-base);
   font-weight: 600;
-  color: var(--da-text);
   text-align: right;
+  color: var(--da-text);
+  overflow-wrap: anywhere;
 }
 
-/* Reset row */
+/* Status chip: a text label plus a shape per stage, so color is never the
+   only signal. In progress = hollow ring, awaiting = triangle, confirmed = check. */
+.dr-booking__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--da-space-sm);
+  padding: 4px 10px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: var(--da-radius-sm);
+  background-color: transparent;
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
+  color: var(--da-text-muted);
+  transition:
+    background-color var(--da-transition),
+    border-color var(--da-transition),
+    color var(--da-transition);
+}
+
+.dr-booking__status::before {
+  content: "";
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+}
+
+.dr-booking__status--progress::before {
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.dr-booking__status--awaiting {
+  border-color: var(--da-yellow);
+  background-color: var(--da-yellow-dim);
+  color: var(--da-yellow);
+}
+
+.dr-booking__status--awaiting::before {
+  background-color: currentColor;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+}
+
+.dr-booking__status--confirmed {
+  border-color: var(--da-green);
+  background-color: var(--da-green-dim);
+  color: var(--da-green);
+}
+
+/* Check mark, drawn from two borders */
+.dr-booking__status--confirmed::before {
+  width: 5px;
+  height: 9px;
+  margin: -2px 3px 0 2px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
 .dr-reset-row {
   display: flex;
   justify-content: flex-end;
 }
 
 /* ==========================================================================
-   Live call row (Answer / Hang up)
+   Short desktop viewports (for example a 1366x768 laptop)
+   The shared phone body has a generous minimum height. On a short screen that
+   would push the control deck below the fold, so shrink it here. Scoped under
+   .dr-app so it beats the shared selector without editing theme.css.
    ========================================================================== */
 
-.dr-live-row {
-  display: flex;
-  align-items: center;
-  gap: var(--da-space-sm);
-  flex-wrap: wrap;
-}
+@media (max-height: 800px) and (min-width: 900px) {
+  .dr-app .da-phone__body {
+    min-height: 11rem;
+    max-height: 36vh;
+  }
 
-/* Answer call button — accent fill */
-.dr-btn--answer {
-  background: linear-gradient(180deg, #2a3d20 0%, #1a2a12 100%);
-  border-color: var(--da-green);
-  border-top-color: var(--da-green);
-  color: var(--da-green);
-}
-
-.dr-btn--answer:hover {
-  background: linear-gradient(180deg, #344d28 0%, #233518 100%);
-  border-color: #a0ffb8;
-  color: #a0ffb8;
-}
-
-/* Hang up button — red */
-.dr-btn--hangup {
-  background: linear-gradient(180deg, #3a1414 0%, #280d0d 100%);
-  border-color: var(--da-red);
-  border-top-color: #ff9080;
-  color: var(--da-red);
-}
-
-.dr-btn--hangup:hover {
-  border-color: #ff9080;
-  color: #ff9080;
-}
-
-/* Error / status line */
-.dr-live-error {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  color: var(--da-red);
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
-  flex: 1;
-}
-
-/* ==========================================================================
-   LED state modifiers (applied by App.tsx)
-   ========================================================================== */
-
-/* LINE LED pulsing while listening */
-.dr-header__led-dot--line.is-listening {
-  animation: dr-led-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes dr-led-pulse {
-  0%, 100% { box-shadow: 0 0 5px var(--da-accent); opacity: 1; }
-  50%       { box-shadow: 0 0 12px var(--da-accent); opacity: 0.6; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dr-header__led-dot--line.is-listening {
-    animation: none;
+  .dr-header {
+    padding-block: var(--da-space-md);
   }
 }
 
-/* ALERT LED lit when an alert exists */
-.dr-header__led-dot--alert.is-alert {
-  background-color: var(--da-red);
-  box-shadow: 0 0 6px var(--da-red);
+@media (max-height: 700px) and (min-width: 900px) {
+  .dr-app .da-phone__body {
+    min-height: 8rem;
+  }
+
+  .dr-call-col {
+    gap: var(--da-space-md);
+  }
+
+  .dr-control-deck {
+    gap: var(--da-space-md);
+    padding: var(--da-space-md);
+  }
 }

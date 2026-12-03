@@ -49,7 +49,7 @@ const NAME_STOP_WORDS = new Set([
 ]);
 
 /** Extract the first time reference found in text. */
-function extractWhen(text: string): string | undefined {
+export function extractWhen(text: string): string | undefined {
   for (const { re, label } of TIME_PATTERNS) {
     const match = re.exec(text);
     if (match) {
@@ -61,7 +61,7 @@ function extractWhen(text: string): string | undefined {
 }
 
 /** Extract a caller name from explicit introduction phrases. */
-function extractName(text: string): string | undefined {
+export function extractName(text: string): string | undefined {
   // Only "my name is" and "this is" are accepted as name-introduction phrases.
   // "I'm" / "I am" are intentionally excluded: too ambiguous ("I'm calling about…").
   const re =
@@ -95,7 +95,7 @@ function extractName(text: string): string | undefined {
  * If that fails, try matching all significant words of the service name so
  * "My drain is completely blocked" still matches "Blocked drain".
  */
-function extractService(text: string, services: string[]): string | undefined {
+export function extractService(text: string, services: string[]): string | undefined {
   const lower = text.toLowerCase();
 
   // Pass 1 — exact substring match

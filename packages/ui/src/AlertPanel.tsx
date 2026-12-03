@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
 // AlertPanel
 //
-// Active: teletype paper slip with OUTBOUND ALERT stamp, dashed top edge.
-// Empty: dark inset panel with NO OUTBOUND TRAFFIC label.
-// Props, exports, and ARIA contracts unchanged from Phase 2.
+// Active: a red-bordered card with an "Outbound Alert" label, the recipient,
+// and the message. Empty: a quiet dashed panel showing the empty text.
+// Props, exports, and ARIA contracts are unchanged.
 // ---------------------------------------------------------------------------
 
 export interface AlertPanelProps {
@@ -30,7 +30,7 @@ export function AlertPanel({
         aria-atomic="true"
         className="da-alert-panel da-alert-panel--active"
       >
-        {/* Rotated stamp */}
+        {/* Label (decorative: the role="alert" region carries the message) */}
         <span className="da-alert-panel__stamp" aria-hidden="true">
           Outbound Alert
         </span>

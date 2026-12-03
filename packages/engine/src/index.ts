@@ -6,6 +6,15 @@ export { assessRisk } from "./scam.js";
 export { detectIntent } from "./intent.js";
 export { extractBooking } from "./booking.js";
 export { respond } from "./engine.js";
+export { requestLlmReply, polishReply, llmAllowed } from "./llm.js";
+export type {
+  LlmRequest,
+  LlmResult,
+  PolishInput,
+  PolishResult,
+} from "./llm.js";
+export { createSession } from "./session.js";
+export type { Session, SessionState, SessionReply } from "./session.js";
 
 export type {
   Intent,

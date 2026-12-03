@@ -1,0 +1,2799 @@
+/* ==========================================================================
+   Halloween ambient layer  (.da-halloween)
+   Decorative only. HalloweenLayer.tsx plays one effect at a time.
+   The layer covers the viewport, sits above app chrome, never takes pointer
+   events, and moves things with transform and opacity only, so it cannot
+   shift layout or add scrollbars.
+   ========================================================================== */
+
+.da-halloween {
+  --da-halloween-bat-fill:      #2a2a30;
+  --da-halloween-bat-fill-deep: #141418;
+  --da-halloween-bat-membrane:  #3c3c45;
+  --da-halloween-bat-highlight: #6a6a72;
+  --da-halloween-bat-rim:       color-mix(in srgb, var(--da-amber) 30%, transparent);
+  --da-halloween-bat-eye:       color-mix(in srgb, var(--da-amber) 78%, #000);
+  --da-halloween-bat-vein:      color-mix(in srgb, var(--da-text-muted) 30%, transparent);
+  --da-halloween-bat-fur:       color-mix(in srgb, var(--da-halloween-bat-highlight) 50%, transparent);
+  --da-halloween-bat-glow:      color-mix(in srgb, var(--da-amber) 12%, transparent);
+  --da-halloween-bat-opacity:   0.85;
+
+  --da-halloween-spider-fill:      #2a2a30;
+  --da-halloween-spider-fill-deep: #141418;
+  --da-halloween-spider-highlight: #6a6a72;
+  --da-halloween-spider-rim:       color-mix(in srgb, var(--da-amber) 24%, transparent);
+  --da-halloween-spider-hourglass: color-mix(in srgb, #a52a2a 62%, transparent);
+  --da-halloween-spider-eye:       #f5a623;
+  --da-halloween-spider-glow:      color-mix(in srgb, var(--da-amber) 14%, transparent);
+  --da-halloween-spider-opacity:   0.9;
+  --da-halloween-thread:           color-mix(in srgb, var(--da-text-muted) 45%, transparent);
+  --da-halloween-web:              color-mix(in srgb, var(--da-text-muted) 24%, transparent);
+
+  --da-halloween-owl-fill:      #2e2e36;
+  --da-halloween-owl-fill-deep: #18181e;
+  --da-halloween-owl-highlight: #70707a;
+  --da-halloween-owl-rim:       #70707a;
+  --da-halloween-owl-eye:       #d99a3a;
+  --da-halloween-owl-beak:      color-mix(in srgb, var(--da-amber) 54%, #000);
+  --da-halloween-owl-glow:      color-mix(in srgb, var(--da-amber) 12%, transparent);
+  --da-halloween-owl-opacity:   0.9;
+
+  --da-halloween-cat-fill:      #2b2733;
+  --da-halloween-cat-fill-deep: #17151c;
+  --da-halloween-cat-highlight: #8a8498;
+  --da-halloween-cat-rim:       color-mix(in srgb, #d4cce2 62%, transparent);
+  --da-halloween-cat-eye:       #e0a33a;
+  --da-halloween-cat-glow:      color-mix(in srgb, var(--da-amber) 16%, transparent);
+  --da-halloween-cat-opacity:   0.96;
+
+  --da-halloween-pumpkin-fill:      #8f3f18;
+  --da-halloween-pumpkin-fill-deep: #3a160b;
+  --da-halloween-pumpkin-highlight: #d98a4a;
+  --da-halloween-pumpkin-rim:       color-mix(in srgb, #f0c68e 58%, transparent);
+  --da-halloween-pumpkin-glow:      #ff9a2e;
+  --da-halloween-pumpkin-glow-hot:  #ffd27a;
+  --da-halloween-pumpkin-cut:       #140805;
+  --da-halloween-pumpkin-stem:      #2b2416;
+  --da-halloween-pumpkin-vine:      #3c3a22;
+  --da-halloween-pumpkin-opacity:   0.97;
+
+  --da-halloween-monster-skin:       #6f7a63;
+  --da-halloween-monster-skin-deep:  #2c3328;
+  --da-halloween-monster-skin-light: #b8c0a4;
+  --da-halloween-monster-rim:        color-mix(in srgb, #d7e2d0 55%, transparent);
+  --da-halloween-monster-eye:        #d8e36a;
+  --da-halloween-monster-eye-hot:    #f4ffb0;
+  --da-halloween-monster-cut:        #0d0f0b;
+  --da-halloween-monster-tooth:      #d9d2b8;
+  --da-halloween-monster-hair:       #1b1f18;
+  --da-halloween-monster-opacity:    0.97;
+
+  --da-halloween-mummy-linen:       #d8cbb0;
+  --da-halloween-mummy-linen-light: #f2e8d2;
+  --da-halloween-mummy-linen-deep:  #8d7c5f;
+  --da-halloween-mummy-stain:       #6b5a42;
+  --da-halloween-mummy-shadow:      #3b3225;
+  --da-halloween-mummy-skin:        #8a7a62;
+  --da-halloween-mummy-skin-deep:   #3a3026;
+  --da-halloween-mummy-nail:        #b9ad94;
+  --da-halloween-mummy-opacity:     0.98;
+
+  --da-halloween-success-body:   #1a1422;
+  --da-halloween-success-violet: #2c2238;
+  --da-halloween-success-smoke:  #4a3d5c;
+  --da-halloween-success-vein:   color-mix(in srgb, #c9b8ff 32%, transparent);
+  --da-halloween-success-pale:   color-mix(in srgb, #ece4ff 70%, transparent);
+  --da-halloween-success-amber:  color-mix(in srgb, var(--da-amber) 70%, transparent);
+  --da-halloween-success-gold:   #ffe3a3;
+  --da-halloween-success-glint:  #c9b8ff;
+
+  --da-halloween-error-slate: #2a2730;
+  --da-halloween-error-smoke: #4a444d;
+  --da-halloween-error-rim:   #b8b0a6;
+  --da-halloween-error-edge:  #ded6c8;
+  --da-halloween-error-chip:  #a89a86;
+  --da-halloween-error-ember: #d7654d;
+  --da-halloween-error-core:  #ffd0b0;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000; /* above app chrome; the skip link is 100 */
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+/* Belt and braces: the scheduler already renders nothing under reduced
+   motion. Decoration also steps aside for print and when the user asks for
+   more contrast. */
+@media print, (prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .da-halloween {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Bat flyby
+   Five nested layers, each with one job:
+     .da-halloween__bat        left-to-right travel and fade
+     .da-halloween__bat-offset size and height offset for the flock
+     .da-halloween__bat-arc    rise and fall through the top third, with tilt
+                               and a slight scale for depth
+     .da-halloween__bat-bob    slight bob and sway
+     .da-halloween__wing       wing flap
+   --da-halloween-duration, --da-halloween-flap and --da-halloween-flaps are
+   set inline from the effect registry. Each bat also sets --da-bat-duration,
+   --da-bat-delay, --da-bat-scale and --da-bat-y.
+   ========================================================================== */
+
+.da-halloween__bat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(64px, 7.5vw, 104px);
+  opacity: 0;
+  animation: da-halloween-bat-cross var(--da-bat-duration, var(--da-halloween-duration, 7000ms))
+    linear var(--da-bat-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+
+/* Followers sit slightly higher or lower and scale down from the lead. */
+.da-halloween__bat-offset {
+  transform: translate3d(0, var(--da-bat-y, 0px), 0) scale(var(--da-bat-scale, 1));
+  transform-origin: center;
+}
+
+/* Starts and ends fully off screen and fully transparent. */
+@keyframes da-halloween-bat-cross {
+  0%       { transform: translate3d(-120%, 0, 0); opacity: 0; }
+  10%, 85% { opacity: 1; }
+  95%      { opacity: 0; }
+  100%     { transform: translate3d(calc(100vw + 20%), 0, 0); opacity: 0; }
+}
+
+/* Bat stays in the gap between the app header and the panels: 112–162px,
+   capped so it never crosses the panel header text on tall screens. It
+   rises, dips, and exits with a gentle swoop. Nose up on the climb, down
+   into the dip. Scale gives a little depth, largest mid-flight. */
+.da-halloween__bat-arc {
+  animation: da-halloween-bat-arc var(--da-bat-duration, var(--da-halloween-duration, 7000ms))
+    ease-in-out var(--da-bat-delay, 0ms) both;
+}
+
+@keyframes da-halloween-bat-arc {
+  0%   { transform: translate3d(0, calc(clamp(180px, 25vh, 225px) - 50%), 0) rotate(-10deg) scale(0.94); }
+  25%  { transform: translate3d(0, calc(clamp(120px, 17vh, 153px) - 50%), 0) rotate(-4deg) scale(0.98); }
+  50%  { transform: translate3d(0, calc(clamp(112px, 16vh, 144px) - 50%), 0) rotate(0deg) scale(1); }
+  75%  { transform: translate3d(0, calc(clamp(120px, 17vh, 153px) - 50%), 0) rotate(5deg) scale(0.97); }
+  100% { transform: translate3d(0, calc(clamp(130px, 18vh, 162px) - 50%), 0) rotate(-2deg) scale(0.95); }
+}
+
+/* Four gentle bobs per crossing. */
+.da-halloween__bat-bob {
+  animation: da-halloween-bat-bob var(--da-bat-duration, var(--da-halloween-duration, 7000ms))
+    ease-in-out var(--da-bat-delay, 0ms) both;
+}
+
+@keyframes da-halloween-bat-bob {
+  0%, 25%, 50%, 75%, 100% { transform: translate3d(0, -4px, 0) rotate(-2deg); }
+  12.5%, 37.5%, 62.5%, 87.5% { transform: translate3d(0, 4px, 0) rotate(2deg); }
+}
+
+.da-halloween__bat-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 2; /* matches the 100 x 40 viewBox */
+  overflow: visible;
+  opacity: var(--da-halloween-bat-opacity);
+  filter: drop-shadow(0 0 3px var(--da-halloween-bat-glow));
+}
+
+/* Gradient stops. The rim fade keeps its colour and drops to zero opacity,
+   so it never darkens on the way out. */
+.da-halloween__bat-stop--membrane { stop-color: var(--da-halloween-bat-membrane); }
+.da-halloween__bat-stop--fill     { stop-color: var(--da-halloween-bat-fill); }
+.da-halloween__bat-stop--deep     { stop-color: var(--da-halloween-bat-fill-deep); }
+.da-halloween__bat-stop--rim      { stop-color: var(--da-halloween-bat-rim); }
+.da-halloween__bat-stop--lit {
+  stop-color: color-mix(in srgb, var(--da-halloween-bat-highlight) 30%, var(--da-halloween-bat-fill));
+}
+.da-halloween__bat-stop--fade     { stop-opacity: 0; }
+
+/* Membrane and body carry a 1px rim light that fades out down the shape. */
+.da-halloween__bat-membrane,
+.da-halloween__bat-body {
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.da-halloween__bat-veins {
+  fill: none;
+  stroke: var(--da-halloween-bat-vein);
+  stroke-width: 0.65;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.da-halloween__bat-fur {
+  fill: none;
+  stroke: var(--da-halloween-bat-fur);
+  stroke-width: 0.55;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.da-halloween__bat-ear-light {
+  fill: var(--da-halloween-bat-highlight);
+  opacity: 0.3;
+}
+
+.da-halloween__bat-fangs {
+  fill: var(--da-halloween-bat-highlight);
+  opacity: 0.45;
+}
+
+.da-halloween__bat-eyes {
+  fill: var(--da-halloween-bat-eye);
+  opacity: 0.7;
+}
+
+/* Wings hinge on the shoulder line (y = 20 in the 100 x 40 viewBox). The
+   right wing sets --da-halloween-wing-turn: -1 to mirror the rotation. */
+.da-halloween__wing {
+  transform-box: view-box;
+  transform-origin: 50px 20px;
+  animation: da-halloween-wing-flap var(--da-halloween-flap, 300ms) ease-in-out
+    var(--da-halloween-flaps, 24) alternate both;
+}
+
+/* Tips sweep down with the wing spread, then up as it folds a little. */
+@keyframes da-halloween-wing-flap {
+  from { transform: rotate(calc(-10deg * var(--da-halloween-wing-turn, 1))) scaleY(1); }
+  to   { transform: rotate(calc(8deg * var(--da-halloween-wing-turn, 1))) scaleY(0.68); }
+}
+
+/* ==========================================================================
+   Spider drop (black widow)
+   .da-halloween__spider-scene carries --da-halloween-duration and the shared
+   geometry. Inside it:
+     .da-halloween__spider-web     corner web, fades in and out
+     .da-halloween__spider         drop, overshoot, hang, scurry, and fade
+     .da-halloween__spider-sway    pendulum swing about the top edge
+     .da-halloween__spider-thread  silk, with a tremor while climbing
+   Inside the SVG the abdomen lags and bobs, and each leg turns about its
+   coxa. Phases: drop 0–34%, overshoot 34–39%, hang 39–58%, scurry 58–92%
+   with a hitch at 70–76%, then off screen.
+   ========================================================================== */
+
+.da-halloween__spider-scene {
+  /* The thread's distance from the right edge. The spider and the web hub
+     are both placed on it, so the spider grows evenly around the thread. */
+  --da-halloween-spider-thread-inset: clamp(23px, 2vw, 31px);
+  --da-halloween-spider-size:         clamp(42px, 3.4vw, 50px);
+  --da-halloween-web-size:            clamp(84px, 7.8vw, 120px);
+
+  position: absolute;
+  inset: 0;
+}
+
+/* --- Web ----------------------------------------------------------------- */
+
+/* The hub is 20% in from the web's right edge (x = 112 of 140), so this
+   puts it on the thread. */
+.da-halloween__spider-web {
+  position: absolute;
+  top: 0;
+  right: calc(var(--da-halloween-spider-thread-inset) - var(--da-halloween-web-size) * 0.2);
+  display: block;
+  width: var(--da-halloween-web-size);
+  height: auto;
+  aspect-ratio: 7 / 5; /* matches the 140 x 100 viewBox */
+  overflow: visible;
+  fill: none;
+  stroke: var(--da-halloween-web);
+  stroke-linecap: round;
+  opacity: 0;
+  animation: da-halloween-web-fade var(--da-halloween-duration, 7600ms) linear both;
+}
+
+.da-halloween__spider-web-spokes {
+  stroke-width: 0.75px;
+  vector-effect: non-scaling-stroke;
+}
+
+.da-halloween__spider-web-arcs {
+  stroke-width: 0.6px;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes da-halloween-web-fade {
+  0%       { opacity: 0; }
+  10%, 92% { opacity: 1; }
+  100%     { opacity: 0; }
+}
+
+/* --- Spider: drop, hang, scurry ------------------------------------------ */
+
+.da-halloween__spider {
+  position: absolute;
+  top: 0;
+  right: calc(var(--da-halloween-spider-thread-inset) - var(--da-halloween-spider-size) / 2);
+  width: var(--da-halloween-spider-size);
+  opacity: 0;
+  animation:
+    da-halloween-spider-drop var(--da-halloween-duration, 7600ms) both,
+    da-halloween-spider-fade var(--da-halloween-duration, 7600ms) linear both;
+  will-change: transform, opacity;
+}
+
+/* Spider centre: falls to 36vh with an ease-in, runs 7px past as the thread
+   catches, settles, hangs, then scurries up in two bursts with a small slip
+   at the hitch. Fully off screen at both ends. */
+@keyframes da-halloween-spider-drop {
+  0% {
+    transform: translate3d(0, calc(-100% - 12px), 0);
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+  }
+  34% {
+    transform: translate3d(0, calc(36vh - 50%), 0);
+    animation-timing-function: cubic-bezier(0.15, 0.85, 0.4, 1);
+  }
+  36.5% {
+    transform: translate3d(0, calc(36vh - 50% + 7px), 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  39%, 58% {
+    transform: translate3d(0, calc(36vh - 50%), 0);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  70% {
+    transform: translate3d(0, calc(16vh - 50%), 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  72.5% {
+    transform: translate3d(0, calc(16vh - 50% + 2px), 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  76% {
+    transform: translate3d(0, calc(16vh - 50%), 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6);
+  }
+  92%, 100% {
+    transform: translate3d(0, calc(-100% - 12px), 0);
+  }
+}
+
+@keyframes da-halloween-spider-fade {
+  0%      { opacity: 0; }
+  8%, 92% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+/* Pivots 36vh above the spider centre (keep in step with the hang height).
+   That is where the thread crosses the top edge while the spider hangs, so
+   the thread stays anchored up there. */
+.da-halloween__spider-sway {
+  position: relative; /* containing block for the thread */
+  transform-origin: 50% calc(50% - 36vh);
+  animation: da-halloween-spider-sway var(--da-halloween-duration, 7600ms) ease-in-out both;
+}
+
+/* Peak 2deg. Swings to the right (negative angles) stop at 1.4deg: the pivot
+   is about 330px above the leg tips at 1440 x 900, so more would push the
+   right tips past the screen edge. */
+@keyframes da-halloween-spider-sway {
+  0%, 100% { transform: rotate(0deg); }
+  20%      { transform: rotate(0.64deg); }
+  34%      { transform: rotate(-0.48deg); }
+  40%      { transform: rotate(2deg); }
+  47%      { transform: rotate(-1.1deg); }
+  54%      { transform: rotate(1.44deg); }
+  60%      { transform: rotate(-0.96deg); }
+  70%      { transform: rotate(0.48deg); }
+  74%      { transform: rotate(-0.64deg); }
+  82%      { transform: rotate(0.32deg); }
+}
+
+/* Narrow screens leave less room at the edge, and tall ones lengthen the
+   pendulum, so both swing less: peak 1.5deg, right swings at most 0.6deg. */
+@media (max-width: 899px), (min-height: 1200px) {
+  .da-halloween__spider-sway {
+    animation-name: da-halloween-spider-sway-small;
+  }
+}
+
+@keyframes da-halloween-spider-sway-small {
+  0%, 100% { transform: rotate(0deg); }
+  20%      { transform: rotate(0.48deg); }
+  34%      { transform: rotate(-0.36deg); }
+  40%      { transform: rotate(1.5deg); }
+  47%      { transform: rotate(-0.6deg); }
+  54%      { transform: rotate(1.08deg); }
+  60%      { transform: rotate(-0.6deg); }
+  70%      { transform: rotate(0.36deg); }
+  74%      { transform: rotate(-0.48deg); }
+  82%      { transform: rotate(0.24deg); }
+}
+
+/* 55vh of silk running up from inside the top of the abdomen, so the far
+   end stays off screen even at the lowest point. Fades toward the top, with
+   one static glint. */
+.da-halloween__spider-thread {
+  position: absolute;
+  bottom: 90.6%; /* 4 units into the abdomen, which starts at y = 2 of 64 */
+  left: calc(50% - 0.75px);
+  width: 1.5px;
+  height: 55vh;
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 80%,
+      color-mix(in srgb, var(--da-text-muted) 55%, transparent) 84%,
+      transparent 88%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--da-halloween-thread) 55%, transparent) 40%,
+      var(--da-halloween-thread)
+    );
+  animation: da-halloween-spider-thread var(--da-halloween-duration, 7600ms) linear both;
+}
+
+/* A faint tremor while the spider climbs. Still during the hitch. */
+@keyframes da-halloween-spider-thread {
+  0%, 58%, 70%, 76%, 92%, 100% { transform: translateX(0); }
+  59.5%, 62.5%, 65.5%, 68.5%, 77.5%, 80.5%, 83.5%, 86.5%, 89.5% {
+    transform: translateX(0.45px);
+  }
+  61%, 64%, 67%, 79%, 82%, 85%, 88%, 91% {
+    transform: translateX(-0.45px);
+  }
+}
+
+/* --- Spider art ---------------------------------------------------------- */
+
+.da-halloween__spider-svg {
+  position: relative; /* paints over the end of the thread */
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1; /* matches the 64 x 64 viewBox */
+  overflow: visible;
+  opacity: var(--da-halloween-spider-opacity);
+  filter: drop-shadow(0 0 3px var(--da-halloween-spider-glow));
+}
+
+/* Gradient stops. Fades keep their colour and drop to zero opacity, so no
+   gradient darkens on its way out. */
+.da-halloween__stop--lit {
+  stop-color: color-mix(in srgb, var(--da-halloween-spider-highlight) 25%, var(--da-halloween-spider-fill));
+}
+.da-halloween__stop--fill      { stop-color: var(--da-halloween-spider-fill); }
+.da-halloween__stop--deep      { stop-color: var(--da-halloween-spider-fill-deep); }
+.da-halloween__stop--rim       { stop-color: var(--da-halloween-spider-rim); }
+.da-halloween__stop--gloss     { stop-color: var(--da-halloween-spider-highlight); stop-opacity: 0.4; }
+.da-halloween__stop--hourglass { stop-color: var(--da-halloween-spider-hourglass); stop-opacity: 0.45; }
+.da-halloween__stop--fade      { stop-opacity: 0; }
+
+/* Warm rim light on the upper edges: the gradient stroke fades out halfway
+   down each body part. */
+.da-halloween__spider-rim {
+  fill: none;
+  stroke-width: 1.1;
+}
+
+.da-halloween__spider-hourglass {
+  fill: var(--da-halloween-spider-hourglass);
+}
+
+.da-halloween__spider-femur,
+.da-halloween__spider-tibia,
+.da-halloween__spider-tarsus,
+.da-halloween__spider-palps {
+  fill: none;
+  stroke: color-mix(in srgb, var(--da-halloween-spider-highlight) 38%, var(--da-halloween-spider-fill));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Legs taper from hip to tip; the round caps read as joints. */
+.da-halloween__spider-femur  { stroke-width: 2.1; }
+.da-halloween__spider-tibia  { stroke-width: 1.65; }
+.da-halloween__spider-tarsus { stroke-width: 1.2; }
+.da-halloween__spider-palps  { stroke-width: 1.1; }
+
+.da-halloween__spider-fangs {
+  fill: none;
+  stroke: var(--da-halloween-spider-fill);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.da-halloween__spider-leg-light {
+  fill: none;
+  stroke: var(--da-halloween-spider-highlight);
+  stroke-width: 0.55;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.da-halloween__spider-hair {
+  fill: none;
+  stroke: var(--da-halloween-spider-highlight);
+  stroke-width: 0.35;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+.da-halloween__spider-eyes {
+  fill: var(--da-halloween-spider-eye);
+  opacity: 0.85;
+}
+
+.da-halloween__spider-eye--small {
+  opacity: 0.55;
+}
+
+/* --- Spider motion inside the SVG ---------------------------------------- */
+
+/* The abdomen lags the fall and the climb, swings on when the thread
+   catches, and bobs gently while the spider hangs. */
+.da-halloween__spider-abdomen {
+  animation: da-halloween-spider-abdomen var(--da-halloween-duration, 7600ms) ease-in-out both;
+}
+
+@keyframes da-halloween-spider-abdomen {
+  0%, 100% { transform: translateY(0); }
+  30%      { transform: translateY(-1.6px); }
+  36%      { transform: translateY(2.4px); }
+  40%      { transform: translateY(-1px); }
+  45%      { transform: translateY(1.8px); }
+  51%      { transform: translateY(-1.4px); }
+  57%      { transform: translateY(1.2px); }
+  62%      { transform: translateY(1.8px); }
+  70%      { transform: translateY(1.2px); }
+  73%      { transform: translateY(-1.4px); }
+  77%      { transform: translateY(1.8px); }
+  90%      { transform: translateY(1.2px); }
+}
+
+/* Every leg layer turns about its own coxa, set inline per leg. Angles are
+   written for a left leg; right legs set --da-halloween-leg-turn: -1. */
+.da-halloween__spider-leg,
+.da-halloween__spider-leg-flex,
+.da-halloween__spider-leg-tap {
+  transform-box: view-box;
+  transform-origin: var(--da-halloween-leg-origin, 32px 39px);
+}
+
+/* Gait: the legs splay as the spider falls and swing at the catch. While it
+   scurries, groups a and b step in turn. */
+.da-halloween__spider-leg--a {
+  animation: da-halloween-spider-gait-a var(--da-halloween-duration, 7600ms) ease-in-out both;
+}
+
+.da-halloween__spider-leg--b {
+  animation: da-halloween-spider-gait-b var(--da-halloween-duration, 7600ms) ease-in-out both;
+}
+
+@keyframes da-halloween-spider-gait-a {
+  0%, 42%, 58%, 70%, 76%, 92%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(calc(2deg * var(--da-halloween-leg-turn, 1))); }
+  37% { transform: rotate(calc(-2deg * var(--da-halloween-leg-turn, 1))); }
+  59.5%, 62.5%, 65.5%, 68.5%, 77.5%, 80.5%, 83.5%, 86.5%, 89.5% {
+    transform: rotate(calc(3.5deg * var(--da-halloween-leg-turn, 1)));
+  }
+  61%, 64%, 67%, 79%, 82%, 85%, 88%, 91% {
+    transform: rotate(calc(-3.5deg * var(--da-halloween-leg-turn, 1)));
+  }
+}
+
+@keyframes da-halloween-spider-gait-b {
+  0%, 42%, 58%, 70%, 76%, 92%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(calc(2deg * var(--da-halloween-leg-turn, 1))); }
+  37% { transform: rotate(calc(-2deg * var(--da-halloween-leg-turn, 1))); }
+  59.5%, 62.5%, 65.5%, 68.5%, 77.5%, 80.5%, 83.5%, 86.5%, 89.5% {
+    transform: rotate(calc(-3.5deg * var(--da-halloween-leg-turn, 1)));
+  }
+  61%, 64%, 67%, 79%, 82%, 85%, 88%, 91% {
+    transform: rotate(calc(3.5deg * var(--da-halloween-leg-turn, 1)));
+  }
+}
+
+/* Idle flex. A negative delay per leg (its phase) means every leg is already
+   mid-flex at mount. --da-halloween-leg-flexes covers the whole effect. */
+.da-halloween__spider-leg-flex {
+  animation: da-halloween-spider-flex var(--da-halloween-leg-flex, 1150ms) ease-in-out
+    calc(var(--da-halloween-leg-phase, 0) * var(--da-halloween-leg-flex, 1150ms) * -2)
+    var(--da-halloween-leg-flexes, 9) alternate both;
+}
+
+@keyframes da-halloween-spider-flex {
+  from { transform: rotate(calc(-1.25deg * var(--da-halloween-leg-turn, 1))); }
+  to   { transform: rotate(calc(1.25deg * var(--da-halloween-leg-turn, 1))); }
+}
+
+/* Two taps of the left front leg while the spider hangs. */
+.da-halloween__spider-leg-tap {
+  animation: da-halloween-spider-tap var(--da-halloween-duration, 7600ms) ease-in-out both;
+}
+
+@keyframes da-halloween-spider-tap {
+  0%, 43.5%, 45.5%, 47.5%, 49.5%, 100% { transform: rotate(0deg); }
+  44.5% { transform: rotate(calc(9deg * var(--da-halloween-leg-turn, 1))); }
+  48.5% { transform: rotate(calc(8deg * var(--da-halloween-leg-turn, 1))); }
+}
+
+/* ==========================================================================
+   Owl perch
+   HalloweenLayer.tsx measures the first .da-phone once at mount and sets
+   left/top inline, so the talons sit on the frame's left edge. It also sets
+   --da-halloween-duration. Inside:
+     .da-halloween__owl        fade and settle in, then out
+     .da-halloween__owl-perch  static perch line under the talons
+     .da-halloween__owl-bob    slight breathing rise; the talons stay put
+     .da-halloween__owl-head   one look away and back, pivoting at the neck
+     .da-halloween__owl-look   plain inner group; the head blends in the
+                               scroll look, capped at 5deg in total
+     .da-halloween__owl-lid    hooded upper lids that blink three times
+   ========================================================================== */
+
+.da-halloween__owl {
+  position: fixed;
+  width: clamp(38px, 4.2vw, 60px);
+  opacity: 0;
+  transform-origin: 50% 96.8%; /* the perch line, so the owl settles onto it */
+  animation: da-halloween-owl-presence var(--da-halloween-duration, 6200ms) ease-in-out both;
+  will-change: transform, opacity;
+}
+
+@keyframes da-halloween-owl-presence {
+  0%      { opacity: 0; transform: scale(0.96); }
+  8%, 92% { opacity: 1; transform: scale(1); }
+  100%    { opacity: 0; transform: scale(0.98); }
+}
+
+/* The talons grip this line at y = 96.8 of the 100-unit viewBox. It tapers
+   at both ends, like a short twig. */
+.da-halloween__owl-perch {
+  position: absolute;
+  top: calc(96.8% - 0.75px);
+  left: 18%;
+  width: 56%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--da-halloween-owl-highlight) 65%, transparent) 24%,
+    color-mix(in srgb, var(--da-halloween-owl-highlight) 65%, transparent) 76%,
+    transparent
+  );
+}
+
+.da-halloween__owl-svg {
+  position: relative; /* paints over the perch */
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1; /* matches the 100 x 100 viewBox */
+  overflow: visible;
+  opacity: var(--da-halloween-owl-opacity);
+  filter: drop-shadow(0 0 3px var(--da-halloween-owl-glow));
+}
+
+/* Gradient stops. Fades keep their colour and drop to zero opacity. */
+.da-halloween__owl-stop--lit {
+  stop-color: color-mix(in srgb, var(--da-halloween-owl-highlight) 30%, var(--da-halloween-owl-fill));
+}
+.da-halloween__owl-stop--soft {
+  stop-color: color-mix(in srgb, var(--da-halloween-owl-highlight) 14%, var(--da-halloween-owl-fill));
+}
+.da-halloween__owl-stop--fill  { stop-color: var(--da-halloween-owl-fill); }
+.da-halloween__owl-stop--deep  { stop-color: var(--da-halloween-owl-fill-deep); }
+.da-halloween__owl-stop--rim   { stop-color: var(--da-halloween-owl-rim); }
+.da-halloween__owl-stop--sheen { stop-color: var(--da-halloween-owl-highlight); stop-opacity: 0.2; }
+.da-halloween__owl-stop--iris {
+  stop-color: color-mix(in srgb, var(--da-halloween-owl-eye) 70%, var(--da-amber));
+}
+.da-halloween__owl-stop--eye { stop-color: var(--da-halloween-owl-eye); }
+.da-halloween__owl-stop--eye-edge {
+  stop-color: color-mix(in srgb, var(--da-halloween-owl-eye) 60%, #000);
+}
+.da-halloween__owl-stop--fade  { stop-opacity: 0; }
+
+/* --- Owl art ------------------------------------------------------------- */
+
+/* A thin dark edge separates the folded wings from the body. */
+.da-halloween__owl-body,
+.da-halloween__owl-wing {
+  stroke: var(--da-halloween-owl-fill-deep);
+  stroke-width: 0.6px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Warm rim light on the upper-left edges: the gradient stroke fades out
+   halfway across each shape. */
+.da-halloween__owl-rim {
+  fill: none;
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The ruff: a faint line round the facial disc. */
+.da-halloween__owl-disc {
+  stroke: var(--da-halloween-owl-highlight);
+  stroke-opacity: 0.22;
+  stroke-width: 0.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.da-halloween__owl-chest {
+  fill: none;
+  stroke: var(--da-halloween-owl-highlight);
+  stroke-width: 0.65px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.42;
+}
+
+.da-halloween__owl-feathers {
+  fill: none;
+  stroke: var(--da-halloween-owl-highlight);
+  stroke-width: 0.5px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.32;
+}
+
+.da-halloween__owl-talons {
+  fill: none;
+  stroke: color-mix(in srgb, var(--da-halloween-owl-highlight) 55%, var(--da-halloween-owl-fill));
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.da-halloween__owl-beak {
+  fill: var(--da-halloween-owl-beak);
+}
+
+.da-halloween__owl-pupil {
+  fill: var(--da-halloween-owl-fill-deep);
+}
+
+.da-halloween__owl-catchlight {
+  fill: var(--da-text);
+  opacity: 0.7;
+}
+
+.da-halloween__owl-eye-ring {
+  fill: none;
+  stroke: var(--da-halloween-owl-fill-deep);
+  stroke-width: 0.9;
+}
+
+/* --- Owl motion ---------------------------------------------------------- */
+
+/* About a unit of rise, three slow breaths. */
+.da-halloween__owl-bob {
+  animation: da-halloween-owl-bob var(--da-halloween-duration, 6200ms) ease-in-out both;
+}
+
+@keyframes da-halloween-owl-bob {
+  0%, 36%, 68%, 100% { transform: translateY(0); }
+  20%, 52%, 84%      { transform: translateY(-1px); }
+}
+
+/* Both head layers turn about the neck. */
+.da-halloween__owl-head,
+.da-halloween__owl-look {
+  transform-box: view-box;
+  transform-origin: 50px 41px;
+}
+
+/* The head turn and the scroll look share one rotation. Registered so both
+   values ease smoothly. */
+@property --da-halloween-owl-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --da-halloween-owl-look {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* One slow look away from the page and back, then a smaller glance. While
+   the page scrolls, the head blends from that turn toward 5deg toward the
+   panel, and eases back after. It blends rather than adds, so the two
+   together never pass 5deg. */
+.da-halloween__owl-head {
+  --da-halloween-owl-turn: 0deg;
+  --da-halloween-owl-look: 0;
+  transform: rotate(
+    calc(
+      var(--da-halloween-owl-turn) * (1 - var(--da-halloween-owl-look)) +
+        5deg * var(--da-halloween-owl-look)
+    )
+  );
+  transition: --da-halloween-owl-look 320ms cubic-bezier(0.33, 0, 0.25, 1);
+  animation: da-halloween-owl-head var(--da-halloween-duration, 6200ms) ease-in-out both;
+}
+
+.da-halloween__owl--looking .da-halloween__owl-head {
+  --da-halloween-owl-look: 1;
+}
+
+@keyframes da-halloween-owl-head {
+  0%, 12%   { --da-halloween-owl-turn: 0deg; }
+  26%       { --da-halloween-owl-turn: -4deg; }
+  38%       { --da-halloween-owl-turn: 0deg; }
+  56%       { --da-halloween-owl-turn: 5deg; }
+  68%       { --da-halloween-owl-turn: 0deg; }
+  80%       { --da-halloween-owl-turn: 2deg; }
+  90%, 100% { --da-halloween-owl-turn: 0deg; }
+}
+
+/* The lids rest tucked under the brows, out of sight. Each blink closes and
+   opens in about 100ms, at 22%, 46%, and 72%. */
+.da-halloween__owl-lid {
+  fill: color-mix(in srgb, var(--da-halloween-owl-highlight) 18%, var(--da-halloween-owl-fill));
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: da-halloween-owl-blink var(--da-halloween-duration, 6200ms) linear both;
+}
+
+@keyframes da-halloween-owl-blink {
+  0%, 21.2%, 22.8%, 45.2%, 46.8%, 71.2%, 72.8%, 100% { transform: scaleY(0.14); }
+  22%, 46%, 72% { transform: scaleY(1); }
+}
+
+
+/* ==========================================================================
+   Black cat
+   A devil cat walks left along the bottom edge, from the right-hand edge
+   until it is off screen left. The cycle timings are set inline from the
+   effect registry; the width, travel, swing, and sink are set inline from
+   the window width when it mounts.
+     .da-halloween__cat             travel left and fade
+     .da-halloween__cat-bob         body sinks at each footfall, rises mid-stance
+     .da-halloween__cat-leg         whole leg swings at the shoulder or hip
+     .da-halloween__cat-leg-lower   lower leg folds to lift the paw
+     .da-halloween__cat-tail        slow sway from the root
+     .da-halloween__cat-tail-tip    follows the sway a beat later
+     .da-halloween__cat-head        tiny nod with each footfall
+
+   Planted paws. Each pair plants once per cycle and sweeps back
+   2 x 45 x sin(swing) units while it does, so in 13 cycles the body moves
+   26 x 90 x sin(swing) units of the 200-unit-wide drawing. measureCatWalk in
+   HalloweenLayer.tsx picks the swing that makes that one window width. The
+   sink is 45 x (1 - cos(swing)): it keeps the planted paw on the ground as
+   the leg tilts. The values below are fallbacks with no window, exact where
+   the width is a straight 18vw (or 45vw on phones).
+   ========================================================================== */
+
+/* Paws on the bottom edge, starting at the right-hand edge. */
+.da-halloween__cat {
+  --da-halloween-cat-swing:  28.35deg;
+  --da-halloween-cat-travel: 100vw;
+  --da-halloween-cat-sink:   5.4px;
+
+  position: fixed;
+  right: 0;
+  bottom: max(0px, env(safe-area-inset-bottom));
+  width: clamp(210px, 18vw, 285px);
+  opacity: 0;
+  pointer-events: none;
+  animation:
+    da-halloween-cat-travel var(--da-halloween-duration, 7200ms) linear both,
+    da-halloween-cat-fade var(--da-halloween-duration, 7200ms) linear both;
+  will-change: transform, opacity;
+}
+
+/* On phones the cat is a larger share of the width, so it takes shorter
+   steps to cross it. */
+@media (max-width: 600px) {
+  .da-halloween__cat {
+    --da-halloween-cat-swing:  10.95deg;
+    --da-halloween-cat-travel: 100vw;
+    --da-halloween-cat-sink:   0.82px;
+
+    width: clamp(150px, 45vw, 210px);
+  }
+}
+
+@keyframes da-halloween-cat-travel {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(calc(var(--da-halloween-cat-travel) * -1), 0, 0); }
+}
+
+/* 0-6%: fade in at the right-hand edge. 94-100%: fade out. */
+@keyframes da-halloween-cat-fade {
+  0%      { opacity: 0; }
+  6%, 94% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+.da-halloween__cat-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 20 / 13; /* matches the 200 x 130 viewBox */
+  overflow: visible;
+  opacity: var(--da-halloween-cat-opacity);
+  filter: drop-shadow(0 0 4px var(--da-halloween-cat-glow));
+}
+
+/* Gradient stops. Fades keep their colour and drop to zero opacity. */
+.da-halloween__cat-stop--lit {
+  stop-color: color-mix(in srgb, var(--da-halloween-cat-highlight) 30%, var(--da-halloween-cat-fill));
+}
+.da-halloween__cat-stop--horn {
+  stop-color: color-mix(in srgb, var(--da-halloween-cat-highlight) 70%, var(--da-halloween-cat-fill));
+}
+.da-halloween__cat-stop--fill   { stop-color: var(--da-halloween-cat-fill); }
+.da-halloween__cat-stop--deep   { stop-color: var(--da-halloween-cat-fill-deep); }
+.da-halloween__cat-stop--rim    { stop-color: var(--da-halloween-cat-rim); }
+.da-halloween__cat-stop--eye    { stop-color: var(--da-halloween-cat-eye); }
+.da-halloween__cat-stop--shadow { stop-color: #000; stop-opacity: 0.7; }
+.da-halloween__cat-stop--fade   { stop-opacity: 0; }
+
+/* --- Cat art ------------------------------------------------------------- */
+
+/* Legs share the body colour, with round joints; the far pair sits back in
+   shadow. */
+.da-halloween__cat-leg {
+  fill: var(--da-halloween-cat-fill);
+  stroke: var(--da-halloween-cat-fill);
+  stroke-linecap: round;
+}
+
+.da-halloween__cat-leg--far {
+  fill: var(--da-halloween-cat-fill-deep);
+  stroke: var(--da-halloween-cat-fill-deep);
+}
+
+.da-halloween__cat-bone {
+  fill: none;
+}
+
+.da-halloween__cat-paw {
+  stroke: none;
+}
+
+/* A thick tail that tapers toward the arrowhead. */
+.da-halloween__cat-tail-base,
+.da-halloween__cat-tail-end {
+  fill: none;
+  stroke: var(--da-halloween-cat-fill);
+  stroke-linecap: round;
+}
+
+.da-halloween__cat-tail-base { stroke-width: 7.5; }
+.da-halloween__cat-tail-end  { stroke-width: 5.5; }
+
+/* Cool rim light along the top of the tail. */
+.da-halloween__cat-tail-rim {
+  fill: none;
+  stroke: var(--da-halloween-cat-rim);
+  stroke-width: 1px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Visible light along the spine and the crown of the head. */
+.da-halloween__cat-light {
+  fill: none;
+  stroke: var(--da-halloween-cat-highlight);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+/* Thin rim light on the top edges: the gradient stroke fades out partway
+   down each shape. */
+.da-halloween__cat-rim {
+  fill: none;
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Horns lighten toward the tip so they read apart from the ears. The far
+   horn and far ear sit a little back in shadow. */
+.da-halloween__cat-horn--far,
+.da-halloween__cat-ear--far {
+  opacity: 0.82;
+}
+
+.da-halloween__cat-eye {
+  fill: var(--da-halloween-cat-eye);
+  opacity: 0.92;
+}
+
+/* Only a sliver of the far eye shows past the brow. */
+.da-halloween__cat-eye--far {
+  opacity: 0.45;
+}
+
+.da-halloween__cat-pupil,
+.da-halloween__cat-nose {
+  fill: var(--da-halloween-cat-fill-deep);
+}
+
+/* --- Cat motion ---------------------------------------------------------- */
+
+/* The body sinks at each footfall, when the planted legs tilt most, and rises
+   mid-stance when they stand straight. That keeps the planted paws on the
+   ground. One rise per footfall, so two per cycle. */
+.da-halloween__cat-bob {
+  animation: da-halloween-cat-bob var(--da-halloween-cat-half, 277ms) linear
+    var(--da-halloween-cat-bobs, 26) both;
+}
+
+@keyframes da-halloween-cat-bob {
+  0% {
+    transform: translateY(var(--da-halloween-cat-sink, 2.71px));
+    animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  50% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+  }
+  100% { transform: translateY(var(--da-halloween-cat-sink, 2.71px)); }
+}
+
+/* Each leg is planted for the first half of its cycle, sweeping back at an
+   even rate while the body passes over it, then lifts and swings forward.
+   Pair b runs half a cycle behind pair a. */
+.da-halloween__cat-leg {
+  transform-box: view-box;
+  transform-origin: var(--da-halloween-cat-pivot, 100px 82px);
+  animation: da-halloween-cat-stride var(--da-halloween-cat-cycle, 554ms) linear
+    var(--da-halloween-cat-cycles, 13) both;
+}
+
+.da-halloween__cat-leg-lower {
+  transform-box: view-box;
+  transform-origin: var(--da-halloween-cat-knee, 100px 105px);
+  animation: da-halloween-cat-lift var(--da-halloween-cat-cycle, 554ms) linear
+    var(--da-halloween-cat-cycles, 13) both;
+}
+
+.da-halloween__cat-leg--b,
+.da-halloween__cat-leg--b .da-halloween__cat-leg-lower {
+  animation-delay: calc(var(--da-halloween-cat-cycle, 554ms) * -0.5);
+  animation-iteration-count: var(--da-halloween-cat-cycles-late, 13.5);
+}
+
+@keyframes da-halloween-cat-stride {
+  0% {
+    transform: rotate(var(--da-halloween-cat-swing, 20deg));
+    animation-timing-function: linear;
+  }
+  50% {
+    transform: rotate(calc(var(--da-halloween-cat-swing, 20deg) * -1));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  100% { transform: rotate(var(--da-halloween-cat-swing, 20deg)); }
+}
+
+/* The leg stays straight while planted. Then the wrist or hock folds back to
+   lift the paw clear, and opens again just in time to plant. */
+@keyframes da-halloween-cat-lift {
+  0%, 50% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+  }
+  62% {
+    transform: rotate(-52deg);
+    animation-timing-function: ease-in-out;
+  }
+  84% {
+    transform: rotate(-24deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% { transform: rotate(0deg); }
+}
+
+/* A tiny nod with each footfall: the nose dips as the body sinks. */
+.da-halloween__cat-head {
+  transform-box: view-box;
+  transform-origin: 44px 66px;
+  animation: da-halloween-cat-nod var(--da-halloween-cat-half, 277ms) ease-in-out
+    var(--da-halloween-cat-bobs, 26) both;
+}
+
+@keyframes da-halloween-cat-nod {
+  0%, 100% { transform: rotate(-1deg); }
+  50%      { transform: rotate(0.6deg); }
+}
+
+/* The tail sways slowly from its root. */
+.da-halloween__cat-tail {
+  transform-box: view-box;
+  transform-origin: 148px 66px;
+  animation: da-halloween-cat-tail var(--da-halloween-duration, 7200ms) ease-in-out both;
+}
+
+@keyframes da-halloween-cat-tail {
+  0%, 100% { transform: rotate(0deg); }
+  20%      { transform: rotate(-4deg); }
+  45%      { transform: rotate(3deg); }
+  70%      { transform: rotate(-3.5deg); }
+  90%      { transform: rotate(1.5deg); }
+}
+
+/* The hooked upper tail makes the same swing a beat later, so the arrowhead
+   trails behind. */
+.da-halloween__cat-tail-tip {
+  transform-box: view-box;
+  transform-origin: 167px 42px;
+  animation: da-halloween-cat-tip var(--da-halloween-duration, 7200ms) ease-in-out both;
+}
+
+@keyframes da-halloween-cat-tip {
+  0%, 5%, 100% { transform: rotate(0deg); }
+  25%          { transform: rotate(-4deg); }
+  50%          { transform: rotate(3deg); }
+  75%          { transform: rotate(-3.5deg); }
+  94%          { transform: rotate(1.5deg); }
+}
+
+/* ==========================================================================
+   Evil pumpkin
+   A carved jack-o'-lantern in the bottom-right corner. It does not move
+   across the screen. HalloweenLayer.tsx sets --da-halloween-duration inline,
+   and writes the pointer into three variables on the element:
+     --da-halloween-pumpkin-grin     0 far away .. 1 close
+     --da-halloween-pumpkin-look-x   -1 .. 1 toward the pointer
+     --da-halloween-pumpkin-look-y   -1 .. 1 toward the pointer
+   Inside:
+     .da-halloween__pumpkin          fade in and settle, fade out
+     .da-halloween__pumpkin-stem     small finite shiver
+     .da-halloween__pumpkin-ember    inner light, with a short flicker
+     .da-halloween__pumpkin-look     ember core and pupil follow the pointer
+     .da-halloween__pumpkin-mouth    widens with the grin
+     .da-halloween__pumpkin-jaw      drops from the left corner with the grin
+     .da-halloween__pumpkin-corner   pulls outward with the grin
+   ========================================================================== */
+
+/* Tucked a little past the right and bottom edges, for depth. */
+.da-halloween__pumpkin {
+  position: fixed;
+  right: clamp(-24px, 0vw, 24px);
+  bottom: max(0px, env(safe-area-inset-bottom));
+  width: clamp(156px, 15.6vw, 228px);
+  translate: 5% 3%;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 100%; /* settles onto its base */
+  animation: da-halloween-pumpkin-presence var(--da-halloween-duration, 6000ms) ease-out both;
+  will-change: transform, opacity;
+}
+
+/* Short windows bring the New call button down toward the corner, so the
+   pumpkin sits lower in it. */
+@media (min-width: 601px) and (max-height: 760px) {
+  .da-halloween__pumpkin {
+    translate: 6% 12%;
+  }
+}
+
+/* On phones the corner holds controls, so the pumpkin sits further into it. */
+@media (max-width: 600px) {
+  .da-halloween__pumpkin {
+    width: clamp(108px, 33vw, 156px);
+    translate: 8% 8%;
+  }
+}
+
+/* 0-8%: fade in and settle. 92-100%: fade out. */
+@keyframes da-halloween-pumpkin-presence {
+  0%       { opacity: 0; transform: scale(0.97); }
+  8%, 92%  { opacity: 1; transform: scale(1); }
+  100%     { opacity: 0; transform: scale(1); }
+}
+
+.da-halloween__pumpkin-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 22 / 19; /* matches the 220 x 190 viewBox */
+  overflow: visible;
+  opacity: var(--da-halloween-pumpkin-opacity);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--da-halloween-pumpkin-glow) 14%, transparent));
+}
+
+/* Gradient stops. Fades keep their colour and drop to zero opacity. */
+.da-halloween__pumpkin-stop--lit {
+  stop-color: color-mix(in srgb, var(--da-halloween-pumpkin-highlight) 60%, var(--da-halloween-pumpkin-fill));
+}
+.da-halloween__pumpkin-stop--ember {
+  stop-color: color-mix(in srgb, var(--da-halloween-pumpkin-glow) 42%, var(--da-halloween-pumpkin-cut));
+}
+.da-halloween__pumpkin-stop--stem-lit {
+  stop-color: color-mix(in srgb, var(--da-halloween-pumpkin-stem) 55%, #8a7a52);
+}
+.da-halloween__pumpkin-stop--stem-dark {
+  stop-color: color-mix(in srgb, var(--da-halloween-pumpkin-stem) 60%, #000);
+}
+.da-halloween__pumpkin-stop--fill   { stop-color: var(--da-halloween-pumpkin-fill); }
+.da-halloween__pumpkin-stop--deep   { stop-color: var(--da-halloween-pumpkin-fill-deep); }
+.da-halloween__pumpkin-stop--base   { stop-opacity: 0.78; }
+.da-halloween__pumpkin-stop--rim    { stop-color: var(--da-halloween-pumpkin-rim); }
+.da-halloween__pumpkin-stop--glow   { stop-color: var(--da-halloween-pumpkin-glow); }
+.da-halloween__pumpkin-stop--hot    { stop-color: var(--da-halloween-pumpkin-glow-hot); }
+.da-halloween__pumpkin-stop--cut    { stop-color: var(--da-halloween-pumpkin-cut); }
+.da-halloween__pumpkin-stop--stem   { stop-color: var(--da-halloween-pumpkin-stem); }
+.da-halloween__pumpkin-stop--shadow { stop-color: #000; stop-opacity: 0.65; }
+.da-halloween__pumpkin-stop--fade   { stop-opacity: 0; }
+/* --- Pumpkin art --------------------------------------------------------- */
+
+/* Deep grooves between the lobes, with a lit wall beside each. */
+.da-halloween__pumpkin-rib {
+  fill: none;
+  stroke: color-mix(in srgb, var(--da-halloween-pumpkin-fill-deep) 80%, var(--da-halloween-pumpkin-cut));
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.da-halloween__pumpkin-rib-light {
+  fill: none;
+  stroke: var(--da-halloween-pumpkin-highlight);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.28;
+}
+
+/* Soft light down each lobe, so the body has weight and roundness. */
+.da-halloween__pumpkin-lobe-light {
+  fill: none;
+  stroke: var(--da-halloween-pumpkin-highlight);
+  stroke-width: 9;
+  stroke-linecap: round;
+  opacity: 0.14;
+}
+
+.da-halloween__pumpkin-scar {
+  fill: none;
+  stroke: var(--da-halloween-pumpkin-cut);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+}
+
+.da-halloween__pumpkin-knot {
+  fill: var(--da-halloween-pumpkin-fill-deep);
+  stroke: var(--da-halloween-pumpkin-highlight);
+  stroke-width: 0.6;
+  stroke-opacity: 0.35;
+}
+
+/* Pale rim light on the upper-left edges: the gradient stroke fades out
+   partway across each shape. */
+.da-halloween__pumpkin-rim {
+  fill: none;
+  stroke-width: 1.2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.da-halloween__pumpkin-stem-grain {
+  fill: none;
+  stroke: var(--da-halloween-pumpkin-cut);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.da-halloween__pumpkin-stem-cut {
+  fill: color-mix(in srgb, var(--da-halloween-pumpkin-stem) 50%, #9a8a60);
+  opacity: 0.9;
+}
+
+.da-halloween__pumpkin-vine {
+  fill: none;
+  stroke: var(--da-halloween-pumpkin-vine);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.da-halloween__pumpkin-leaf {
+  fill: color-mix(in srgb, var(--da-halloween-pumpkin-vine) 75%, #4a3820);
+}
+
+.da-halloween__pumpkin-leaf-vein {
+  fill: none;
+  stroke: var(--da-halloween-pumpkin-cut);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+/* The carved rind catching the light from inside. */
+.da-halloween__pumpkin-cut-edge {
+  fill: none;
+  stroke: var(--da-halloween-pumpkin-highlight);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+/* Teeth are uncut rind, dark against the glow, with lit edges. */
+.da-halloween__pumpkin-teeth {
+  fill: color-mix(in srgb, var(--da-halloween-pumpkin-fill) 72%, var(--da-halloween-pumpkin-fill-deep));
+  stroke: var(--da-halloween-pumpkin-glow);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  stroke-opacity: 0.6;
+}
+
+.da-halloween__pumpkin-pupil {
+  fill: var(--da-halloween-pumpkin-cut);
+}
+
+/* The deeper pit inside the socket eye. */
+.da-halloween__pumpkin-pit {
+  fill: var(--da-halloween-pumpkin-cut);
+  opacity: 0.85;
+}
+/* --- Pumpkin motion ------------------------------------------------------ */
+
+/* The stem shivers once, from where it meets the rind. */
+.da-halloween__pumpkin-stem {
+  transform-box: view-box;
+  transform-origin: 108px 48px;
+  animation: da-halloween-pumpkin-shiver var(--da-halloween-duration, 6000ms) ease-in-out both;
+}
+
+@keyframes da-halloween-pumpkin-shiver {
+  0%, 30%, 52%, 100% { transform: rotate(0deg); }
+  34%                { transform: rotate(1.6deg); }
+  38%                { transform: rotate(-1.2deg); }
+  42%                { transform: rotate(0.8deg); }
+  46%                { transform: rotate(-0.4deg); }
+}
+
+/* The inner light gutters twice, briefly, then holds. */
+.da-halloween__pumpkin-ember {
+  opacity: 0.5;
+  animation: da-halloween-pumpkin-flicker var(--da-halloween-duration, 6000ms) linear both;
+}
+
+@keyframes da-halloween-pumpkin-flicker {
+  0%, 14%   { opacity: 0.5; }
+  16%       { opacity: 0.3; }
+  18%       { opacity: 0.58; }
+  21%       { opacity: 0.38; }
+  24%, 52%  { opacity: 0.54; }
+  54%       { opacity: 0.28; }
+  57%       { opacity: 0.6; }
+  60%, 100% { opacity: 0.5; }
+}
+
+/* --- Pointer response ---------------------------------------------------- */
+/* Each part turns its pointer variable into a transform, and eases toward it
+   between pointer frames. With no pointer yet, every part is at rest. */
+
+/* The ember core and the slit pupil lean about 1.5px toward the pointer. */
+.da-halloween__pumpkin-look {
+  transform: translate(
+    calc(var(--da-halloween-pumpkin-look-x, 0) * 1.2px),
+    calc(var(--da-halloween-pumpkin-look-y, 0) * 0.9px)
+  );
+  transition: transform 160ms ease-out;
+}
+
+/* The whole mouth widens a little about its centre. */
+.da-halloween__pumpkin-mouth {
+  transform-box: view-box;
+  transform-origin: 111px 133px;
+  transform: scaleX(calc(1 + 0.045 * var(--da-halloween-pumpkin-grin, 0)));
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* The jaw drops from the left corner, so the grin opens crooked. The teeth
+   part as it goes. */
+.da-halloween__pumpkin-jaw {
+  transform-box: view-box;
+  transform-origin: 46px 122px;
+  transform: rotate(calc(7deg * var(--da-halloween-pumpkin-grin, 0)));
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* The corners pull outward and up into a sneer. */
+.da-halloween__pumpkin-corner {
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.da-halloween__pumpkin-corner--left {
+  transform: translate(
+    calc(var(--da-halloween-pumpkin-grin, 0) * -2.8px),
+    calc(var(--da-halloween-pumpkin-grin, 0) * -1px)
+  );
+}
+
+.da-halloween__pumpkin-corner--right {
+  transform: translate(
+    calc(var(--da-halloween-pumpkin-grin, 0) * 3.2px),
+    calc(var(--da-halloween-pumpkin-grin, 0) * -1.6px)
+  );
+}
+/* ==========================================================================
+   Peeking monster
+   A gaunt monster hides behind the panel's top edge, grips it, drags itself
+   up to peek over, and sinks back. HalloweenLayer.tsx sets the clip height,
+   left, top, width, --da-halloween-duration, and --da-halloween-monster-rest
+   inline, and writes the pointer into --da-halloween-monster-look-x and -y.
+     .da-halloween__monster-clip       ends 16px below the panel's top edge
+     .da-halloween__monster-hand       each hand rises from behind the edge
+     .da-halloween__monster-grip       its fingers fold over, grip, let go
+     .da-halloween__monster-shoulders  drag up after the hands, sink second
+     .da-halloween__monster-head       rises with them, peeks, sinks first
+     .da-halloween__monster-tilt       slight lean toward the pointer
+   Order: hands 6-16%, pull up 16-36%, watch and blink 36-58%, head down
+   58-70%, shoulders down 62-74%, hands let go 72-83%, gone after.
+   ========================================================================== */
+
+/* Full width from the top of the window to 16px below the panel's top edge:
+   everything lower is hidden, as if behind the panel. */
+.da-halloween__monster-clip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 18vh; /* fallback; set inline from the panel */
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.da-halloween__monster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(220px, 17.5vw, 250px);
+  opacity: 0;
+  pointer-events: none;
+  animation: da-halloween-monster-presence var(--da-halloween-duration, 7200ms) linear both;
+}
+
+@media (max-width: 600px) {
+  .da-halloween__monster {
+    width: clamp(200px, 68vw, 280px);
+  }
+}
+
+/* Every part is already hidden behind the edge at both ends; this only
+   makes sure nothing is left showing once the effect is over. */
+@keyframes da-halloween-monster-presence {
+  0%        { opacity: 0; }
+  4%, 92%   { opacity: 1; }
+  98%, 100% { opacity: 0; }
+}
+
+.da-halloween__monster-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 6 / 7; /* matches the 240 x 280 viewBox */
+  overflow: visible;
+  opacity: var(--da-halloween-monster-opacity);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--da-halloween-monster-cut) 60%, transparent));
+}
+
+/* Gradient stops. Fades keep their colour and drop to zero opacity. */
+.da-halloween__monster-stop--light {
+  stop-color: color-mix(in srgb, var(--da-halloween-monster-skin-light) 55%, var(--da-halloween-monster-skin));
+}
+.da-halloween__monster-stop--eye-edge {
+  stop-color: color-mix(in srgb, var(--da-halloween-monster-eye) 40%, var(--da-halloween-monster-cut));
+}
+.da-halloween__monster-stop--skin    { stop-color: var(--da-halloween-monster-skin); }
+.da-halloween__monster-stop--deep    { stop-color: var(--da-halloween-monster-skin-deep); }
+.da-halloween__monster-stop--rim     { stop-color: var(--da-halloween-monster-rim); }
+.da-halloween__monster-stop--cut     { stop-color: var(--da-halloween-monster-cut); }
+.da-halloween__monster-stop--eye     { stop-color: var(--da-halloween-monster-eye); }
+.da-halloween__monster-stop--eye-hot { stop-color: var(--da-halloween-monster-eye-hot); }
+.da-halloween__monster-stop--fade    { stop-opacity: 0; }
+/* --- Monster art --------------------------------------------------------- */
+
+.da-halloween__monster-hair {
+  fill: none;
+  stroke: var(--da-halloween-monster-hair);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+/* Deep shadow in the folds: under the nose, round the mouth, inside the ears. */
+.da-halloween__monster-fold {
+  fill: none;
+  stroke: var(--da-halloween-monster-cut);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.da-halloween__monster-wrinkle {
+  fill: none;
+  stroke: var(--da-halloween-monster-cut);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+.da-halloween__monster-vein {
+  fill: none;
+  stroke: color-mix(in srgb, var(--da-halloween-monster-cut) 55%, #4a2a46);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+/* Cool light on the brow ridges, cheekbones, collarbone, and knuckles. */
+.da-halloween__monster-light {
+  fill: none;
+  stroke: var(--da-halloween-monster-skin-light);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+/* Pale rim light on the top and right edges: the gradient stroke fades out
+   partway across each shape. */
+.da-halloween__monster-rim {
+  fill: none;
+  stroke-width: 1.2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The sunken eye barely catches the glow. */
+.da-halloween__monster-eye--sunken {
+  fill: color-mix(in srgb, var(--da-halloween-monster-eye) 45%, var(--da-halloween-monster-cut));
+  opacity: 0.6;
+}
+
+.da-halloween__monster-pupil,
+.da-halloween__monster-mouth {
+  fill: var(--da-halloween-monster-cut);
+}
+
+.da-halloween__monster-teeth {
+  fill: var(--da-halloween-monster-tooth);
+  opacity: 0.8;
+}
+
+/* Thin, bloodless lips. */
+.da-halloween__monster-lip {
+  fill: none;
+  stroke: var(--da-halloween-monster-skin-light);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+/* Long fingers in the skin colour, with round knuckle joints. */
+.da-halloween__monster-finger {
+  fill: none;
+  stroke: var(--da-halloween-monster-skin);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.da-halloween__monster-tendon {
+  fill: none;
+  stroke: var(--da-halloween-monster-skin-light);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+
+/* Cracked, yellowed nails at the fingertips. */
+.da-halloween__monster-nail {
+  fill: none;
+  stroke: var(--da-halloween-monster-tooth);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+/* --- Monster motion ------------------------------------------------------ */
+
+/* Hands first. Each rises from behind the edge, takes the weight as the body
+   pulls up (it presses down a little), and sinks back last. The right hand
+   moves a beat after the left. */
+.da-halloween__monster-hand--left {
+  animation: da-halloween-monster-hand-left var(--da-halloween-duration, 7200ms) both;
+}
+
+.da-halloween__monster-hand--right {
+  animation: da-halloween-monster-hand-right var(--da-halloween-duration, 7200ms) both;
+}
+
+@keyframes da-halloween-monster-hand-left {
+  0%, 5% {
+    transform: translateY(28px);
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  10%, 14% {
+    transform: translateY(0);
+    animation-timing-function: ease-in-out;
+  }
+  18%, 82% {
+    transform: translateY(1.4px);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4);
+  }
+  90%, 100% { transform: translateY(28px); }
+}
+
+@keyframes da-halloween-monster-hand-right {
+  0%, 6% {
+    transform: translateY(28px);
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  11%, 14.5% {
+    transform: translateY(0);
+    animation-timing-function: ease-in-out;
+  }
+  18%, 84% {
+    transform: translateY(1.4px);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4);
+  }
+  91%, 100% { transform: translateY(28px); }
+}
+
+/* The fingers fold down over the edge from the knuckle line, tighten as the
+   body's weight comes on, then slip back off before the hand sinks. */
+.da-halloween__monster-grip {
+  transform-box: view-box;
+  transform-origin: 0 var(--da-halloween-monster-knuckle, 224px);
+}
+
+.da-halloween__monster-grip--left {
+  animation: da-halloween-monster-grip-left var(--da-halloween-duration, 7200ms) both;
+}
+
+.da-halloween__monster-grip--right {
+  animation: da-halloween-monster-grip-right var(--da-halloween-duration, 7200ms) both;
+}
+
+@keyframes da-halloween-monster-grip-left {
+  0%, 8% {
+    opacity: 0;
+    transform: scaleY(0);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  13% { opacity: 1; transform: scaleY(1); }
+  17%, 82% {
+    opacity: 1;
+    transform: scaleY(0.93);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  89%, 100% { opacity: 0; transform: scaleY(0); }
+}
+
+@keyframes da-halloween-monster-grip-right {
+  0%, 9.5% {
+    opacity: 0;
+    transform: scaleY(0);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  14.5% { opacity: 1; transform: scaleY(1); }
+  17%, 84% {
+    opacity: 1;
+    transform: scaleY(0.93);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  90%, 100% { opacity: 0; transform: scaleY(0); }
+}
+
+/* The body drags itself up once the hands have the edge: a hard pull, a
+   heavy hitch, then the last of the climb. 200 units down hides it all
+   behind the edge; --da-halloween-monster-rest is how far short of fully
+   risen it stops, when the window has little room above the panel. */
+.da-halloween__monster-shoulders {
+  animation: da-halloween-monster-shoulders var(--da-halloween-duration, 7200ms) both;
+}
+
+@keyframes da-halloween-monster-shoulders {
+  0%, 14% {
+    transform: translateY(200px);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 0.7);
+  }
+  21% {
+    transform: translateY(calc(var(--da-halloween-monster-rest, 0px) + 40px));
+    animation-timing-function: linear;
+  }
+  23% {
+    transform: translateY(calc(var(--da-halloween-monster-rest, 0px) + 31px));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  27%, 76% {
+    transform: translateY(var(--da-halloween-monster-rest, 0px));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+  86%, 100% { transform: translateY(200px); }
+}
+
+/* The head comes up with the shoulders, a moment behind, then lifts a touch
+   to peek and settles. It is first to sink. */
+.da-halloween__monster-head {
+  animation: da-halloween-monster-head var(--da-halloween-duration, 7200ms) both;
+}
+
+@keyframes da-halloween-monster-head {
+  0%, 15% {
+    transform: translateY(200px);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 0.7);
+  }
+  22% {
+    transform: translateY(calc(var(--da-halloween-monster-rest, 0px) + 46px));
+    animation-timing-function: linear;
+  }
+  24% {
+    transform: translateY(calc(var(--da-halloween-monster-rest, 0px) + 35px));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  28% {
+    transform: translateY(calc(var(--da-halloween-monster-rest, 0px) - 2px));
+    animation-timing-function: ease-in-out;
+  }
+  31%, 72% {
+    transform: translateY(var(--da-halloween-monster-rest, 0px));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+  82%, 100% { transform: translateY(200px); }
+}
+
+/* A slight, predatory lean of the head toward the pointer, from the neck. It
+   sits inside the head's rise and fall, so it never interrupts them. */
+.da-halloween__monster-tilt {
+  transform-box: view-box;
+  transform-origin: 120px 160px;
+  transform: rotate(calc(var(--da-halloween-monster-look-x, 0) * 3deg));
+  transition: transform 420ms cubic-bezier(0.3, 0.6, 0.3, 1);
+}
+
+/* The lit pupil shifts about 1.5px toward the pointer. */
+.da-halloween__monster-look {
+  transform: translate(
+    calc(var(--da-halloween-monster-look-x, 0) * 1.3px),
+    calc(var(--da-halloween-monster-look-y, 0) * 1px)
+  );
+  transition: transform 160ms ease-out;
+}
+
+/* One slow blink of the lit eye during the hold. */
+.da-halloween__monster-blink {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: da-halloween-monster-blink var(--da-halloween-duration, 7200ms) ease-in-out both;
+}
+
+@keyframes da-halloween-monster-blink {
+  0%, 45%, 49%, 100% { transform: scaleY(1); }
+  46.5%, 47.5%       { transform: scaleY(0.08); }
+}
+
+/* ==========================================================================
+   Mummy reveal (contextual)
+   Not on the timed loop. HalloweenLayer.tsx watches for an active alert or a
+   confirmed booking and lays this overlay over that panel's exact box and
+   corners, following it if the page moves. It sets the drag, peel, and fall
+   distances inline, and each strip's own lag and peel and fall times.
+     0-8%    the hand comes in from the left edge holding the cloth's end
+     8-28%   it drags the strips across in two pulls, re-gripping between
+     28-40%  it pulls the end out past the right edge; the cloth settles
+     40-52%  hold; dust settles
+     52-76%  each strip rolls up from the left, then its end piece falls
+             away; the held top strip goes first
+     76-92%  the last pieces fall and the dust settles; the text is
+             readable again by about 80%
+   ========================================================================== */
+
+.da-halloween__mummy {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  animation: da-halloween-mummy-presence var(--da-halloween-duration, 4200ms) linear both;
+}
+
+/* Everything inside is gone by 90%; this is the backstop, and its end
+   removes the overlay. */
+@keyframes da-halloween-mummy-presence {
+  0%        { opacity: 0; }
+  2%, 92%   { opacity: 1; }
+  97%, 100% { opacity: 0; }
+}
+
+.da-halloween__mummy-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.da-halloween__mummy-strip {
+  position: absolute;
+  transform-origin: 50% 50%;
+  opacity: var(--da-halloween-mummy-opacity);
+}
+
+.da-halloween__mummy-drop,
+.da-halloween__mummy-drag,
+.da-halloween__mummy-cloth {
+  position: absolute;
+  inset: 0;
+}
+
+.da-halloween__mummy-window {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: hidden; /* its moving left edge is the peel line */
+}
+
+.da-halloween__mummy-curl,
+.da-halloween__mummy-hand {
+  position: absolute;
+  left: 0;
+}
+
+.da-halloween__mummy-roll {
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 50%;
+}
+
+.da-halloween__mummy-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.da-halloween__mummy-dust {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--da-halloween-mummy-linen-light) 85%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  animation: da-halloween-mummy-dust var(--da-halloween-mummy-dust-time, 1000ms)
+    cubic-bezier(0.2, 0.6, 0.4, 1) var(--da-halloween-mummy-dust-delay, 1300ms) both;
+}
+
+/* Gradient stops. Fades keep their colour and drop to zero opacity. */
+.da-halloween__mummy-stop--light { stop-color: var(--da-halloween-mummy-linen-light); }
+.da-halloween__mummy-stop--linen { stop-color: var(--da-halloween-mummy-linen); }
+.da-halloween__mummy-stop--deep  { stop-color: var(--da-halloween-mummy-linen-deep); }
+.da-halloween__mummy-stop--worn {
+  stop-color: color-mix(in srgb, var(--da-halloween-mummy-linen) 55%, var(--da-halloween-mummy-linen-deep));
+}
+.da-halloween__mummy-stop--pale {
+  stop-color: color-mix(in srgb, var(--da-halloween-mummy-linen-light) 70%, var(--da-halloween-mummy-linen));
+}
+.da-halloween__mummy-stop--aged {
+  stop-color: color-mix(in srgb, var(--da-halloween-mummy-linen) 85%, var(--da-halloween-mummy-stain));
+}
+.da-halloween__mummy-stop--dusk {
+  stop-color: color-mix(in srgb, var(--da-halloween-mummy-linen) 70%, var(--da-halloween-mummy-linen-deep));
+}
+.da-halloween__mummy-stop--dark {
+  stop-color: color-mix(in srgb, var(--da-halloween-mummy-linen-deep) 80%, var(--da-halloween-mummy-shadow));
+}
+.da-halloween__mummy-stop--skin-lit {
+  stop-color: color-mix(in srgb, var(--da-halloween-mummy-skin) 65%, var(--da-halloween-mummy-linen-light));
+}
+.da-halloween__mummy-stop--skin      { stop-color: var(--da-halloween-mummy-skin); }
+.da-halloween__mummy-stop--skin-deep { stop-color: var(--da-halloween-mummy-skin-deep); }
+.da-halloween__mummy-stop--shadow    { stop-color: var(--da-halloween-mummy-shadow); stop-opacity: 0.45; }
+.da-halloween__mummy-stop--stain     { stop-color: var(--da-halloween-mummy-stain); stop-opacity: 0.32; }
+.da-halloween__mummy-stop--stain-dark {
+  stop-color: color-mix(in srgb, var(--da-halloween-mummy-stain) 60%, var(--da-halloween-mummy-shadow));
+  stop-opacity: 0.5;
+}
+.da-halloween__mummy-stop--fade { stop-opacity: 0; }
+
+/* --- Mummy art ----------------------------------------------------------- */
+
+/* Linen: a fine weave, the odd thicker thread, lit fold ridges with their
+   shadows, short creases, and frayed fibres. */
+.da-halloween__mummy-weft { fill: var(--da-halloween-mummy-linen-light); opacity: 0.22; }
+.da-halloween__mummy-warp { fill: var(--da-halloween-mummy-linen-deep); opacity: 0.16; }
+.da-halloween__mummy-weave { opacity: 0.8; }
+
+.da-halloween__mummy-slub {
+  fill: none;
+  stroke: var(--da-halloween-mummy-linen-light);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+
+.da-halloween__mummy-slub--dark {
+  stroke: var(--da-halloween-mummy-linen-deep);
+  opacity: 0.3;
+}
+
+/* Warm bone light on the fold ridges. */
+.da-halloween__mummy-fold {
+  fill: none;
+  stroke: var(--da-halloween-mummy-linen-light);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.da-halloween__mummy-fold--dark {
+  stroke: var(--da-halloween-mummy-linen-deep);
+  stroke-width: 0.9;
+  opacity: 0.38;
+}
+
+.da-halloween__mummy-crease {
+  fill: none;
+  stroke: var(--da-halloween-mummy-linen-deep);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+/* A cool dark edge, so the linen separates from the panel under it. */
+.da-halloween__mummy-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--da-halloween-mummy-shadow) 70%, #1f2530);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.da-halloween__mummy-fiber {
+  fill: none;
+  stroke: var(--da-halloween-mummy-linen-light);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.da-halloween__mummy-roll-layer {
+  fill: none;
+  stroke: var(--da-halloween-mummy-linen-deep);
+  stroke-width: 0.55;
+  opacity: 0.45;
+}
+
+.da-halloween__mummy-roll-end {
+  fill: var(--da-halloween-mummy-linen-light);
+  stroke: var(--da-halloween-mummy-linen-deep);
+  stroke-width: 0.5;
+  opacity: 0.85;
+}
+
+/* The hand: bindings in three tones of old linen over dried gray-brown skin. */
+.da-halloween__mummy-wrap {
+  stroke: color-mix(in srgb, var(--da-halloween-mummy-shadow) 55%, transparent);
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+.da-halloween__mummy-wrap--a {
+  fill: color-mix(in srgb, var(--da-halloween-mummy-linen) 85%, var(--da-halloween-mummy-stain));
+}
+
+.da-halloween__mummy-wrap--b {
+  fill: color-mix(in srgb, var(--da-halloween-mummy-linen-light) 60%, var(--da-halloween-mummy-linen));
+}
+
+.da-halloween__mummy-wrap--c {
+  fill: color-mix(in srgb, var(--da-halloween-mummy-linen) 70%, var(--da-halloween-mummy-linen-deep));
+}
+
+.da-halloween__mummy-wrap-edge {
+  fill: none;
+  stroke: var(--da-halloween-mummy-shadow);
+  stroke-width: 0.9;
+  opacity: 0.45;
+}
+
+.da-halloween__mummy-tail {
+  fill: none;
+  stroke: color-mix(in srgb, var(--da-halloween-mummy-linen) 80%, var(--da-halloween-mummy-linen-deep));
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.da-halloween__mummy-tendon {
+  fill: none;
+  stroke: color-mix(in srgb, var(--da-halloween-mummy-skin) 55%, var(--da-halloween-mummy-linen-light));
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.da-halloween__mummy-hollow {
+  fill: none;
+  stroke: var(--da-halloween-mummy-skin-deep);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.da-halloween__mummy-crack {
+  fill: none;
+  stroke: var(--da-halloween-mummy-skin-deep);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.da-halloween__mummy-spot {
+  fill: var(--da-halloween-mummy-skin-deep);
+  opacity: 0.45;
+}
+
+.da-halloween__mummy-knuckle {
+  stroke: var(--da-halloween-mummy-skin-deep);
+  stroke-width: 0.5;
+  stroke-opacity: 0.6;
+}
+
+/* Finger bones take their widths from the drawing. */
+.da-halloween__mummy-finger-shade {
+  fill: none;
+  stroke: var(--da-halloween-mummy-skin-deep);
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.da-halloween__mummy-finger {
+  fill: none;
+  stroke: var(--da-halloween-mummy-skin);
+  stroke-linecap: round;
+}
+
+.da-halloween__mummy-finger-light,
+.da-halloween__mummy-light {
+  fill: none;
+  stroke: color-mix(in srgb, var(--da-halloween-mummy-skin) 50%, var(--da-halloween-mummy-linen-light));
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.da-halloween__mummy-nail {
+  fill: var(--da-halloween-mummy-nail);
+  stroke: var(--da-halloween-mummy-skin-deep);
+  stroke-width: 0.35;
+}
+
+.da-halloween__mummy-nail-crack {
+  fill: none;
+  stroke: var(--da-halloween-mummy-skin-deep);
+  stroke-width: 0.4;
+  opacity: 0.8;
+}
+
+/* --- Mummy motion -------------------------------------------------------- */
+
+/* The hand drags the cloth: in from the left, a pull, a short re-grip, a
+   second pull to the edge, then on out past it. The cloth rides a touch off
+   the panel while it moves and drops back as it settles. */
+.da-halloween__mummy-drag {
+  animation: da-halloween-mummy-drag var(--da-halloween-duration, 4200ms)
+    var(--da-halloween-mummy-lag, 0ms) both;
+}
+
+@keyframes da-halloween-mummy-drag {
+  0% {
+    transform: translate3d(var(--da-halloween-mummy-x0, -100%), 0, 0);
+    animation-timing-function: cubic-bezier(0.3, 0.1, 0.4, 1);
+  }
+  8% {
+    transform: translate3d(var(--da-halloween-mummy-x8, -90%), -0.6px, 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  18% {
+    transform: translate3d(var(--da-halloween-mummy-x18, -40%), -1px, 0);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1);
+  }
+  21% {
+    transform: translate3d(var(--da-halloween-mummy-x21, -35%), -0.8px, 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.7);
+  }
+  28% {
+    transform: translate3d(var(--da-halloween-mummy-x28, -15%), -1.2px, 0);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  33% {
+    transform: translate3d(var(--da-halloween-mummy-x33, 6px), -1.4px, 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+  }
+  40%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+/* The hand strains with each pull, lets go past the right edge, and is gone
+   well before the peel starts. */
+.da-halloween__mummy-hand {
+  animation: da-halloween-mummy-hand var(--da-halloween-duration, 4200ms) ease-in-out both;
+}
+
+@keyframes da-halloween-mummy-hand {
+  0%, 4%    { transform: rotate(0deg); opacity: 1; }
+  10%       { transform: translateY(-0.6px) rotate(-2deg); }
+  17%       { transform: rotate(0.8deg); }
+  20%       { transform: translateY(-0.4px) rotate(-1.6deg); }
+  27%       { transform: rotate(0.6deg); }
+  32%       { transform: rotate(0deg); opacity: 1; }
+  38%, 100% { transform: translate(22px, -12px) rotate(-6deg); opacity: 0; }
+}
+
+/* The peel: the window's left edge sweeps right while the cloth inside moves
+   back by the same amount, so the linen itself stays put and is uncovered
+   from the left. The rolled lip rides the same line. */
+.da-halloween__mummy-window,
+.da-halloween__mummy-curl {
+  animation: da-halloween-mummy-peel var(--da-halloween-mummy-peel-time, 550ms)
+    cubic-bezier(0.45, 0.05, 0.4, 1) var(--da-halloween-mummy-peel-delay, 2200ms) both;
+}
+
+.da-halloween__mummy-cloth {
+  animation: da-halloween-mummy-peel-back var(--da-halloween-mummy-peel-time, 550ms)
+    cubic-bezier(0.45, 0.05, 0.4, 1) var(--da-halloween-mummy-peel-delay, 2200ms) both;
+}
+
+@keyframes da-halloween-mummy-peel {
+  from { transform: translate3d(var(--da-halloween-mummy-p0, 0px), 0, 0); }
+  to   { transform: translate3d(var(--da-halloween-mummy-p1, 0px), 0, 0); }
+}
+
+@keyframes da-halloween-mummy-peel-back {
+  from { transform: translate3d(calc(var(--da-halloween-mummy-p0, 0px) * -1), 0, 0); }
+  to   { transform: translate3d(calc(var(--da-halloween-mummy-p1, 0px) * -1), 0, 0); }
+}
+
+/* The lip appears as the edge lifts, swells as more cloth rolls into it,
+   and rides a little off the panel. */
+.da-halloween__mummy-roll {
+  animation: da-halloween-mummy-roll var(--da-halloween-mummy-peel-time, 550ms) ease-out
+    var(--da-halloween-mummy-peel-delay, 2200ms) both;
+}
+
+@keyframes da-halloween-mummy-roll {
+  0%   { opacity: 0; transform: scale(0.45); }
+  12%  { opacity: 1; }
+  35%  { transform: scale(1); }
+  70%  { transform: translateY(-1.2px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(-1px) scale(1.1); }
+}
+
+/* Then what is left at the right edge, lip and all, drops away. */
+.da-halloween__mummy-drop {
+  transform-origin: var(--da-halloween-mummy-fall-origin, 90% 50%);
+  animation: da-halloween-mummy-fall var(--da-halloween-mummy-fall-time, 460ms)
+    cubic-bezier(0.5, 0, 0.9, 0.6) var(--da-halloween-mummy-fall-delay, 2800ms) both;
+}
+
+@keyframes da-halloween-mummy-fall {
+  0%   { opacity: 1; transform: none; }
+  55%  { opacity: 0; }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, var(--da-halloween-mummy-drop, 80px), 0)
+      rotate(var(--da-halloween-mummy-spin, 6deg));
+  }
+}
+
+/* Dust lifts as the cloth lands and as the pieces fall, then settles. */
+@keyframes da-halloween-mummy-dust {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+  18% {
+    opacity: var(--da-halloween-mummy-dust-peak, 0.45);
+    transform: translate3d(
+      calc(var(--da-halloween-mummy-dust-dx, 0px) * 0.3),
+      calc(var(--da-halloween-mummy-dust-rise, 6px) * -1),
+      0
+    );
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(
+      var(--da-halloween-mummy-dust-dx, 0px),
+      var(--da-halloween-mummy-dust-fall, 8px),
+      0
+    );
+  }
+}
+/* ==========================================================================
+   Success bats (contextual)
+   Not on the timed loop. HalloweenLayer.tsx starts this when a booking's
+   mummy reveal ends, measuring the confirmed booking panel once. It is a
+   full-window layer, so the bats can fly out of the panel.
+     0-10%    the panel's rim pulses; the first glints rise from its edges
+     8-30%    bats burst off the top edge, the lead bat first
+     30-70%   they arc up and out, flapping, while the sparks fade
+     70-100%  the last bats fade; everything is gone by the end
+   ========================================================================== */
+
+.da-halloween__success {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  animation: da-halloween-success-presence var(--da-halloween-duration, 1800ms) linear both;
+}
+
+/* Every part is gone by 94%; the end of this removes the layer. */
+@keyframes da-halloween-success-presence {
+  0%, 96% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+.da-halloween__success-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* A thin, warm edge light on the panel for the first ~18%. */
+.da-halloween__success-pulse {
+  position: absolute;
+  opacity: 0;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--da-amber) 45%, transparent),
+    0 0 8px 0 color-mix(in srgb, var(--da-amber) 22%, transparent),
+    inset 0 0 6px 0 color-mix(in srgb, #9d7bff 18%, transparent);
+  animation: da-halloween-success-pulse var(--da-halloween-duration, 1800ms) ease-out both;
+}
+
+@keyframes da-halloween-success-pulse {
+  0%        { opacity: 0; }
+  5%        { opacity: 0.85; }
+  18%, 100% { opacity: 0; }
+}
+
+/* --- Success bats -------------------------------------------------------- */
+
+/* Each bat bursts off the edge, banks along its arc, and shrinks as it
+   fades. Its waypoints, turns, and timing are set inline. */
+.da-halloween__success-bat {
+  position: absolute;
+  opacity: 0;
+  animation: da-halloween-success-fly var(--da-halloween-success-time, 1260ms) linear
+    var(--da-halloween-success-delay, 144ms) both;
+  will-change: transform, opacity;
+}
+
+@keyframes da-halloween-success-fly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.55);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(var(--da-halloween-success-x1, 0px), var(--da-halloween-success-y1, -40px), 0)
+      rotate(var(--da-halloween-success-r1, 0deg)) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0.1, 0.5, 0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(var(--da-halloween-success-x2, 0px), var(--da-halloween-success-y2, -100px), 0)
+      rotate(var(--da-halloween-success-r2, 0deg)) scale(0.92);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--da-halloween-success-x3, 0px), var(--da-halloween-success-y3, -180px), 0)
+      rotate(var(--da-halloween-success-r3, 0deg)) scale(0.7);
+  }
+}
+
+.da-halloween__success-bat-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 2; /* matches the 100 x 40 viewBox */
+  overflow: visible;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--da-amber) 24%, transparent));
+}
+
+/* Two or three strokes while it bursts and climbs, then still. */
+.da-halloween__success-wing {
+  transform-box: view-box;
+  transform-origin: 50px 20px;
+  animation: da-halloween-success-flap var(--da-halloween-success-flap, 140ms) ease-in-out
+    var(--da-halloween-success-delay, 144ms) 5 alternate both;
+}
+
+@keyframes da-halloween-success-flap {
+  from { transform: rotate(calc(-12deg * var(--da-halloween-success-wing-turn, 1))) scaleY(1); }
+  to   { transform: rotate(calc(10deg * var(--da-halloween-success-wing-turn, 1))) scaleY(0.6); }
+}
+
+/* Rim and veins stay a fixed screen size, so they still read on a 14px bat. */
+.da-halloween__success-membrane,
+.da-halloween__success-body {
+  stroke-width: 1.3px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.da-halloween__success-vein {
+  fill: none;
+  stroke: var(--da-halloween-success-vein);
+  stroke-width: 0.8px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Gradient stops. Fades keep their colour and drop to zero opacity. */
+.da-halloween__success-stop--smoke  { stop-color: var(--da-halloween-success-smoke); }
+.da-halloween__success-stop--violet { stop-color: var(--da-halloween-success-violet); }
+.da-halloween__success-stop--deep   { stop-color: var(--da-halloween-success-body); }
+.da-halloween__success-stop--pale   { stop-color: var(--da-halloween-success-pale); }
+.da-halloween__success-stop--amber  { stop-color: var(--da-halloween-success-amber); }
+.da-halloween__success-stop--fade   { stop-opacity: 0; }
+/* --- Success sparks ------------------------------------------------------ */
+
+/* A hot core with a soft halo, centred on its start point. Size, travel,
+   and timing are set inline; the tone picks the colour. */
+.da-halloween__success-spark {
+  --da-halloween-success-glow: var(--da-amber);
+
+  position: absolute;
+  width: calc(var(--da-halloween-success-size, 3px) * 2.6);
+  height: calc(var(--da-halloween-success-size, 3px) * 2.6);
+  margin: calc(var(--da-halloween-success-size, 3px) * -1.3) 0 0
+    calc(var(--da-halloween-success-size, 3px) * -1.3);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, #fff6df 80%, var(--da-halloween-success-glow)) 0,
+    var(--da-halloween-success-glow) 16%,
+    color-mix(in srgb, var(--da-halloween-success-glow) 30%, transparent) 30%,
+    transparent 46%
+  );
+  opacity: 0;
+  animation: da-halloween-success-rise var(--da-halloween-success-time, 600ms)
+    cubic-bezier(0.2, 0.6, 0.4, 1) var(--da-halloween-success-delay, 40ms) both;
+}
+
+.da-halloween__success-spark--amber  { --da-halloween-success-glow: var(--da-amber); }
+.da-halloween__success-spark--gold   { --da-halloween-success-glow: var(--da-halloween-success-gold); }
+.da-halloween__success-spark--violet { --da-halloween-success-glow: var(--da-halloween-success-glint); }
+
+/* Glints: two fine crossed rays that turn a little as they twinkle. */
+.da-halloween__success-spark--glint {
+  animation-name: da-halloween-success-twinkle;
+}
+
+.da-halloween__success-spark--glint::before,
+.da-halloween__success-spark--glint::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 1px;
+  margin-top: -0.5px;
+  background: linear-gradient(90deg, transparent, var(--da-halloween-success-glow), transparent);
+}
+
+.da-halloween__success-spark--glint::after {
+  transform: rotate(90deg);
+}
+
+/* Embers: a short trail pointing back along the ember's path. */
+.da-halloween__success-ember {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--da-halloween-success-angle, -90deg));
+}
+
+.da-halloween__success-trail {
+  position: absolute;
+  right: 50%;
+  top: 50%;
+  width: calc(var(--da-halloween-success-size, 3px) * 4);
+  height: max(1px, calc(var(--da-halloween-success-size, 3px) * 0.45));
+  border-radius: 1px;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--da-halloween-success-glow) 70%, transparent)
+  );
+}
+
+@keyframes da-halloween-success-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+  }
+  14% {
+    opacity: 0.95;
+    transform: translate3d(
+      calc(var(--da-halloween-success-dx, 0px) * 0.18),
+      calc(var(--da-halloween-success-dy, -60px) * 0.18),
+      0
+    ) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--da-halloween-success-dx, 0px), var(--da-halloween-success-dy, -60px), 0)
+      scale(0.5);
+  }
+}
+
+@keyframes da-halloween-success-twinkle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.4);
+  }
+  14% {
+    opacity: 0.95;
+    transform: translate3d(
+      calc(var(--da-halloween-success-dx, 0px) * 0.18),
+      calc(var(--da-halloween-success-dy, -60px) * 0.18),
+      0
+    ) rotate(20deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--da-halloween-success-dx, 0px), var(--da-halloween-success-dy, -60px), 0)
+      rotate(55deg) scale(0.5);
+  }
+}
+/* ==========================================================================
+   Error tombstone (contextual)
+   Not on the timed loop. HalloweenLayer.tsx watches for a live voice error
+   and lays this box over the error text plus 7px and 6px of padding,
+   following it if the page moves. The frame is hollow: the red message under
+   it, the epitaph, is never covered, moved, or faded.
+     0-8%     a faint ground shadow; dust gathers under the message
+     8-30%    the frame rises from its plinth and settles
+     30-48%   a fracture runs along the arch and down the right edge
+     48-62%   the fracture flares; the frame shivers; the corner chip breaks
+     62-82%   the frame drops and fades; chips and dust fall
+     82-100%  the dust fades; nothing is left by 2200 ms
+   ========================================================================== */
+
+.da-halloween__error {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: da-halloween-error-presence var(--da-halloween-duration, 2200ms) linear both;
+}
+
+/* Every part is gone by 100%; the end of this removes the overlay. */
+@keyframes da-halloween-error-presence {
+  0%, 97% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+/* A faint shadow on the ground under the message. */
+.da-halloween__error-ground {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: calc(100% - 1px);
+  height: 8px;
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0,
+    color-mix(in srgb, #000 55%, transparent),
+    transparent 75%
+  );
+  opacity: 0;
+  animation: da-halloween-error-ground var(--da-halloween-duration, 2200ms) ease-out both;
+}
+
+@keyframes da-halloween-error-ground {
+  0%        { opacity: 0; transform: scaleX(0.6); }
+  8%        { opacity: 0.5; transform: scaleX(0.9); }
+  30%, 62%  { opacity: 0.6; transform: scaleX(1); }
+  82%, 100% { opacity: 0; transform: scaleX(1.05); }
+}
+
+/* The stone settles, shivers as it cracks, then drops and fades. Every move
+   stays small, at most 1.5px down and 1.6px sideways, so the arch's corners
+   stay clear of the text while the frame is still visible. */
+.da-halloween__error-stone {
+  position: absolute;
+  inset: 0;
+  animation: da-halloween-error-stone var(--da-halloween-duration, 2200ms) linear both;
+}
+
+@keyframes da-halloween-error-stone {
+  0%, 24% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: ease-in-out;
+  }
+  27% {
+    transform: translate3d(0, -0.8px, 0);
+    animation-timing-function: ease-in;
+  }
+  30% {
+    transform: translate3d(0, 0.6px, 0);
+    animation-timing-function: ease-out;
+  }
+  34%, 48% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(1.4px, 0, 0); }
+  52%      { transform: translate3d(-1.6px, 0, 0); }
+  54%      { transform: translate3d(1.2px, 0, 0); }
+  56%      { transform: translate3d(-1px, 0, 0); }
+  58%      { transform: translate3d(0.6px, 0, 0); }
+  60%      { transform: translate3d(-0.3px, 0, 0); }
+  62% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  80%, 100% {
+    opacity: 0;
+    transform: translate3d(0, 1.5px, 0) rotate(0.15deg);
+  }
+}
+
+/* The rise: a window sweeps up from below while its contents move back by
+   the same amount, so the stone stays put and appears from the base up. The
+   window reaches 32px and 12px past the frame for the plinth and shadows. */
+.da-halloween__error-rise {
+  position: absolute;
+  top: -12px;
+  bottom: -12px;
+  left: -32px;
+  right: -32px;
+  overflow: hidden;
+  animation: da-halloween-error-rise var(--da-halloween-duration, 2200ms) linear both;
+}
+
+.da-halloween__error-inner {
+  position: absolute;
+  inset: 0;
+  animation: da-halloween-error-rise-back var(--da-halloween-duration, 2200ms) linear both;
+}
+
+@keyframes da-halloween-error-rise {
+  0%, 8% {
+    transform: translate3d(0, 100%, 0);
+    animation-timing-function: cubic-bezier(0.3, 0.1, 0.3, 1);
+  }
+  30%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes da-halloween-error-rise-back {
+  0%, 8% {
+    transform: translate3d(0, -100%, 0);
+    animation-timing-function: cubic-bezier(0.3, 0.1, 0.3, 1);
+  }
+  30%, 100% { transform: translate3d(0, 0, 0); }
+}
+
+/* Back on the padded text box. */
+.da-halloween__error-body {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 32px;
+  right: 32px;
+  opacity: 0;
+  animation: da-halloween-error-appear var(--da-halloween-duration, 2200ms) ease-out both;
+}
+
+@keyframes da-halloween-error-appear {
+  0%, 8%    { opacity: 0; }
+  14%       { opacity: 0.55; }
+  30%, 100% { opacity: 1; }
+}
+
+/* The frame: hollow slate, with a shallow arch. The arch rises 4.5px
+   (ERROR_ARCH_RISE in HalloweenLayer.tsx), so the border and its inner
+   shadow stay in the 6px top padding as it curves over the text's top
+   corners. A pale top edge and a cool bone rim catch the light; the shadows
+   are 1px inside and soft outside, never across the text. */
+.da-halloween__error-frame {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--da-halloween-error-slate);
+  border-top-color: color-mix(in srgb, var(--da-halloween-error-edge) 38%, var(--da-halloween-error-slate));
+  border-radius: 48% 48% 4px 4px / 4.5px 4.5px 4px 4px;
+  box-shadow:
+    0 3px 7px -2px color-mix(in srgb, #000 70%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--da-halloween-error-smoke) 60%, transparent),
+    inset 0 1px 0 0 color-mix(in srgb, var(--da-halloween-error-rim) 42%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #000 30%, transparent);
+}
+
+/* A chipped bite out of the top-right corner, inside the right padding, so
+   it never shares a column with the text. */
+.da-halloween__error-notch {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 6px;
+  height: 5px;
+  background: linear-gradient(
+    160deg,
+    var(--da-halloween-error-edge) 0 22%,
+    var(--da-halloween-error-smoke) 22% 60%,
+    var(--da-halloween-error-slate)
+  );
+  clip-path: polygon(0 18%, 42% 0, 100% 30%, 78% 100%, 30% 70%);
+  opacity: 0.9;
+}
+
+/* A short stone plinth under the base, a little wider than the frame. */
+.da-halloween__error-plinth {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  bottom: -3px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--da-halloween-error-rim) 50%, var(--da-halloween-error-slate)) 18%,
+    var(--da-halloween-error-smoke) 50%,
+    color-mix(in srgb, var(--da-halloween-error-rim) 50%, var(--da-halloween-error-slate)) 82%,
+    transparent
+  );
+  opacity: 0.55;
+}
+/* --- Tombstone crack ----------------------------------------------------- */
+
+/* Drawn in the 0..100 viewBox, stretched to the frame. Its points are
+   planned in HalloweenLayer.tsx to stay in the top and right padding and on
+   the frame, never over the text; strokes keep their width when stretched. */
+.da-halloween__error-crack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--da-halloween-error-ember) 70%, transparent));
+}
+
+.da-halloween__error-crack-glow,
+.da-halloween__error-crack-line,
+.da-halloween__error-crack-core,
+.da-halloween__error-crack-spur {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Ember, with a thin pale-hot core. The dash length is set inline. */
+.da-halloween__error-crack-line,
+.da-halloween__error-crack-core {
+  stroke-dasharray: var(--da-halloween-error-crack, 400) var(--da-halloween-error-crack, 400);
+  animation: da-halloween-error-crack var(--da-halloween-duration, 2200ms) linear both;
+}
+
+.da-halloween__error-crack-line {
+  stroke: var(--da-halloween-error-ember);
+  stroke-width: 1.1px;
+}
+
+.da-halloween__error-crack-core {
+  stroke: var(--da-halloween-error-core);
+  stroke-width: 0.45px;
+}
+
+/* Short spurs branch outward once the main line has reached them. */
+.da-halloween__error-crack-spur {
+  stroke: var(--da-halloween-error-ember);
+  stroke-width: 0.8px;
+  stroke-dasharray: var(--da-halloween-error-spur, 40) var(--da-halloween-error-spur, 40);
+  animation: da-halloween-error-spur var(--da-halloween-duration, 2200ms) linear both;
+}
+
+/* A brief ember flare along the fracture as the stone gives. */
+.da-halloween__error-crack-glow {
+  stroke: var(--da-halloween-error-ember);
+  stroke-width: 2px;
+  opacity: 0;
+  animation: da-halloween-error-flare var(--da-halloween-duration, 2200ms) linear both;
+}
+
+/* The fracture is gone by 72%, before the falling frame has dropped even
+   1px, so the drop can never carry it onto the text. */
+@keyframes da-halloween-error-crack {
+  0%, 30% {
+    opacity: 1;
+    stroke-dashoffset: var(--da-halloween-error-crack, 400);
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.35, 1);
+  }
+  48%, 62% { opacity: 1; stroke-dashoffset: 0; }
+  72%, 100% { opacity: 0; stroke-dashoffset: 0; }
+}
+
+@keyframes da-halloween-error-spur {
+  0%, 40% { opacity: 1; stroke-dashoffset: var(--da-halloween-error-spur, 40); }
+  50%, 62% { opacity: 1; stroke-dashoffset: 0; }
+  72%, 100% { opacity: 0; stroke-dashoffset: 0; }
+}
+
+@keyframes da-halloween-error-flare {
+  0%, 48%   { opacity: 0; }
+  52%       { opacity: 0.6; }
+  56%       { opacity: 0.3; }
+  58%       { opacity: 0.5; }
+  62%, 100% { opacity: 0; }
+}
+
+/* --- Tombstone chips and dust -------------------------------------------- */
+
+/* Small broken stones, lit on one face. Each starts on the frame's right
+   edge or base and falls outward or down with a little spin; place, travel,
+   and timing are set inline. */
+.da-halloween__error-chip {
+  position: absolute;
+  background: linear-gradient(
+    150deg,
+    var(--da-halloween-error-edge),
+    var(--da-halloween-error-chip) 45%,
+    var(--da-halloween-error-smoke)
+  );
+  clip-path: polygon(10% 30%, 55% 0, 100% 40%, 80% 100%, 20% 85%);
+  opacity: 0;
+  animation: da-halloween-error-chip var(--da-halloween-error-time, 570ms)
+    cubic-bezier(0.5, 0, 0.9, 0.5) var(--da-halloween-error-delay, 1360ms) both;
+}
+
+@keyframes da-halloween-error-chip {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  8%   { opacity: 1; }
+  70%  { opacity: 0.8; }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--da-halloween-error-dx, 0px), var(--da-halloween-error-dy, 24px), 0)
+      rotate(var(--da-halloween-error-spin, 8deg));
+  }
+}
+
+/* Fine pale stone dust. */
+.da-halloween__error-dust {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--da-halloween-error-chip) 85%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  animation: da-halloween-error-dust var(--da-halloween-error-time, 600ms)
+    cubic-bezier(0.3, 0.4, 0.6, 1) var(--da-halloween-error-delay, 0ms) both;
+}
+
+@keyframes da-halloween-error-dust {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+  25%  { opacity: 0.55; }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--da-halloween-error-dx, 0px), var(--da-halloween-error-dy, 18px), 0);
+  }
+}

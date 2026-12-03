@@ -1,0 +1,1520 @@
+/* ==========================================================================
+   Dead Air: landing page  (apps/landing)
+
+   The public front door: one shared engine, two consoles.
+   Built only on the shared --da-* tokens from @dead-air/ui/theme.css, which
+   main.tsx imports first. Calmer than the consoles: no spider web backdrop,
+   no Halloween layer, no loops. Motion is a one-time entrance plus small
+   hover cues, and both only run when the user has not asked for less motion.
+
+   Breakpoints: 1023px (hero and skeleton go to one column), 719px (cards,
+   closing strip, and footer stack), 639px (rail turns vertical, status chip
+   hides), 599px (preview cards stop overlapping), 519px (hero buttons go
+   full width), 479px (brand tagline hides).
+   ========================================================================== */
+
+/* --- Channels ---------------------------------------------------------------
+   DeadRinger is amber, Saltline is green. Every tinted element also carries
+   a text label, so colour is never the only signal. */
+.lp-ch-dr {
+  --da-accent: var(--da-amber);
+  --da-accent-dim: var(--da-amber-dim);
+}
+
+.lp-ch-sl {
+  --da-accent: var(--da-green);
+  --da-accent-dim: var(--da-green-dim);
+}
+
+/* ==========================================================================
+   Reset and base
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  background-color: var(--da-bg);
+  scroll-behavior: smooth;
+  scrollbar-color: var(--da-border-strong) var(--da-bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--da-bg);
+  color: var(--da-text);
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-base);
+  line-height: var(--da-line-height);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+/* Lists keep their semantics through role="list" in the markup. */
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+svg {
+  display: block;
+  flex: none;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--da-amber) 32%, transparent);
+  color: var(--da-text);
+}
+
+/* Visually hidden, still read by screen readers */
+.lp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================================================
+   Page
+   ========================================================================== */
+
+.lp-page {
+  --lp-max: 1280px;
+  --lp-gutter: clamp(20px, 4vw, 48px);
+  --lp-gap: clamp(16px, 2.2vw, 32px);
+  --lp-section: clamp(72px, 9vw, 128px);
+  --lp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lp-hover: 220ms var(--lp-ease);
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* Guard against sideways scroll. Content is sized to fit; this only
+     catches decorative layers. */
+  overflow-x: clip;
+}
+
+/* Backdrop: a fine grid masked so it fades out, plus a faint wash in each
+   top corner (amber left, green right). Decorative, behind everything. */
+.lp-page::before,
+.lp-page::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: clamp(720px, 120vh, 1200px);
+  pointer-events: none;
+}
+
+.lp-page::before {
+  background-image:
+    linear-gradient(to right, rgba(242, 239, 232, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(242, 239, 232, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(
+    ellipse 70% 60% at 62% 0%,
+    #000 0%,
+    rgba(0, 0, 0, 0.4) 50%,
+    transparent 82%
+  );
+  mask-image: radial-gradient(
+    ellipse 70% 60% at 62% 0%,
+    #000 0%,
+    rgba(0, 0, 0, 0.4) 50%,
+    transparent 82%
+  );
+}
+
+.lp-page::after {
+  background:
+    radial-gradient(
+      44rem 30rem at 0% 0%,
+      color-mix(in srgb, var(--da-amber) 7%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      44rem 30rem at 100% 0%,
+      color-mix(in srgb, var(--da-green) 5%, transparent),
+      transparent 70%
+    );
+}
+
+/* Content column: 1280px max, generous gutters */
+.lp-wrap {
+  width: 100%;
+  max-width: calc(var(--lp-max) + var(--lp-gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--lp-gutter);
+}
+
+.lp-main {
+  flex: 1 0 auto;
+}
+
+/* The skip link moves focus here; the container itself needs no ring. */
+.lp-main:focus,
+.lp-main:focus-visible {
+  outline: none;
+}
+
+/* Skip link: off screen until focused */
+.lp-skip {
+  position: absolute;
+  top: -120px;
+  left: var(--lp-gutter);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--da-radius-sm);
+  background-color: var(--da-text);
+  color: var(--da-bg);
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lp-skip:focus {
+  top: 12px;
+}
+
+/* --- Shared type ------------------------------------------------------------ */
+
+/* Mono kicker with a short leading rule */
+.lp-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+}
+
+.lp-kicker::before {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 1px;
+  background-color: var(--da-border-strong);
+}
+
+.lp-kicker__sep {
+  color: var(--da-text-faint);
+}
+
+.lp-h2 {
+  margin-top: 24px;
+  font-family: var(--da-font-display);
+  font-size: clamp(1.8rem, 3vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--da-text);
+  text-wrap: balance;
+}
+
+.lp-body {
+  max-width: 62ch;
+  margin-top: 20px;
+  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  line-height: 1.6;
+  color: var(--da-text-muted);
+  text-wrap: pretty;
+}
+
+/* Arrow used by every CTA */
+.lp-arrow {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--lp-hover);
+}
+
+/* ==========================================================================
+   Header
+   Part of the page, not a floating card.
+   ========================================================================== */
+
+.lp-header {
+  border-bottom: 1px solid var(--da-border);
+}
+
+.lp-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  min-height: 76px;
+  padding-block: 14px;
+}
+
+.lp-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Square mark: 1px border, a soft top highlight, one accent glyph */
+.lp-brand__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--da-border-strong);
+  border-radius: var(--da-radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 55%),
+    var(--da-bg-raised);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    var(--da-shadow-1);
+  color: var(--da-amber);
+}
+
+.lp-brand__mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.lp-brand__words {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.lp-brand__name {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--da-text);
+}
+
+.lp-brand__tag {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+  white-space: nowrap;
+}
+
+.lp-header__end {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.lp-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Quiet text links. The underline takes the channel colour on hover. */
+.lp-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: var(--da-radius-sm);
+  color: var(--da-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition:
+    color var(--lp-hover),
+    text-decoration-color var(--lp-hover);
+}
+
+.lp-nav__link:hover {
+  color: var(--da-text);
+  text-decoration-color: var(--da-accent);
+}
+
+/* LIVE DEMO status chip */
+.lp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding-inline: 10px 12px;
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-sm);
+  background-color: var(--da-bg-raised);
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--da-text);
+  white-space: nowrap;
+}
+
+/* The one small glow on the page */
+.lp-status__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--da-green);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--da-green) 65%, transparent);
+}
+
+/* ==========================================================================
+   Hero
+   12 columns: copy on 7, console preview on 5.
+   ========================================================================== */
+
+.lp-hero {
+  padding-block: clamp(48px, 7vw, 104px) clamp(72px, 8vw, 120px);
+}
+
+.lp-hero__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lp-gap);
+  row-gap: 64px;
+  align-items: center;
+}
+
+.lp-hero__copy {
+  grid-column: 1 / span 7;
+  min-width: 0;
+}
+
+.lp-hero__visual {
+  grid-column: 8 / span 5;
+  min-width: 0;
+}
+
+/* The focal point of the page */
+.lp-hero__title {
+  margin-top: 28px;
+  font-family: var(--da-font-display);
+  font-size: clamp(3rem, 6vw, 5.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--da-text);
+  text-wrap: balance;
+}
+
+.lp-hero__line {
+  display: block;
+}
+
+.lp-hero__lede {
+  max-width: 58ch;
+  margin-top: 28px;
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--da-text-muted);
+  text-wrap: pretty;
+}
+
+.lp-hero__name {
+  font-weight: 500;
+  color: var(--da-text);
+}
+
+.lp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+/* Channel buttons: a dim tint, an accent edge, accent text. No solid fills.
+   The first border and background lines are fallbacks for color-mix(). */
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 18px 0 22px;
+  border: 1px solid var(--da-accent);
+  border-color: color-mix(in srgb, var(--da-accent) 55%, transparent);
+  border-radius: var(--da-radius-md);
+  background-color: var(--da-accent-dim);
+  background-color: color-mix(in srgb, var(--da-accent) 9%, var(--da-bg));
+  color: var(--da-accent);
+  font-size: var(--da-font-size-base);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--lp-hover),
+    background-color var(--lp-hover);
+}
+
+.lp-btn:hover {
+  border-color: var(--da-accent);
+  background-color: color-mix(in srgb, var(--da-accent) 14%, var(--da-bg));
+}
+
+/* Meta line. Every item draws a dot before itself; the wrapper clips the
+   dot that would lead a line, so a wrapped line never starts with one. */
+.lp-hero__meta {
+  margin-top: 22px;
+  overflow: hidden;
+}
+
+.lp-hero__meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  margin-left: -27px;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--da-text-muted);
+}
+
+.lp-hero__meta-list li {
+  display: inline-flex;
+  align-items: center;
+}
+
+.lp-hero__meta-list li::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 3px;
+  margin-inline: 12px;
+  border-radius: 50%;
+  background-color: var(--da-text-faint);
+}
+
+/* ==========================================================================
+   Console preview  (hero, right)
+   Two console cards, offset and overlapping, tapped into one rail.
+   Decorative: the block is aria-hidden in the markup.
+   ========================================================================== */
+
+.lp-preview {
+  --lp-rail-x: 22px;                     /* rail line, from the left edge */
+  --lp-card-x: 46px;                     /* where the cards start */
+  --lp-shift: clamp(24px, 3.6vw, 56px);  /* sideways offset between cards */
+  --lp-stack: -28px;                     /* card two's top; negative overlaps */
+  --lp-node-y: 22px;                     /* tap height: middle of a card head */
+
+  display: grid;
+  grid-template-columns: var(--lp-card-x) minmax(0, 1fr);
+}
+
+/* The rail runs from the first card's tap down to the second card's tap.
+   The +1px and +2px terms account for the cards' 1px borders. */
+.lp-preview__rail {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  width: 1px;
+  margin-left: var(--lp-rail-x);
+  margin-top: calc(var(--lp-node-y) + 1px);
+  margin-bottom: calc(-1 * (var(--lp-stack) + var(--lp-node-y) + 2px));
+  background-color: var(--da-border-strong);
+}
+
+.lp-preview__label {
+  position: absolute;
+  top: 0;
+  right: 9px;
+  bottom: 0;
+  writing-mode: vertical-rl;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+}
+
+.lp-console {
+  position: relative;
+  grid-column: 2;
+  min-width: 0;
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-md);
+  background-color: var(--da-bg-raised);
+  box-shadow: var(--da-shadow-2);
+}
+
+/* Thin accent line along the top edge, between the corners */
+.lp-console::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background-color: var(--da-accent);
+  opacity: 0.85;
+}
+
+.lp-console--dr {
+  grid-row: 1;
+  margin-right: var(--lp-shift);
+  /* Room under the overlap, so card two never covers content */
+  padding-bottom: max(0px, calc(-1 * var(--lp-stack)));
+}
+
+.lp-console--sl {
+  grid-row: 2;
+  z-index: 1;
+  margin-top: var(--lp-stack);
+  margin-left: var(--lp-shift);
+  box-shadow:
+    0 -14px 32px -12px rgba(0, 0, 0, 0.7),
+    var(--da-shadow-2);
+}
+
+/* Tap: a short line from the rail into the card, with a node on the rail */
+.lp-console__tap {
+  position: absolute;
+  top: var(--lp-node-y);
+  right: 100%;
+  z-index: 1;
+  width: calc(var(--lp-card-x) - var(--lp-rail-x));
+  border-top: 1px solid var(--da-border-strong);
+}
+
+.lp-console--sl .lp-console__tap {
+  width: calc(var(--lp-card-x) - var(--lp-rail-x) + var(--lp-shift));
+}
+
+.lp-console__tap::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--da-accent);
+  background-color: var(--da-bg);
+}
+
+/* min-height is 44px plus the 1px rule, which centres one line on the tap */
+.lp-console__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 45px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--da-border);
+}
+
+.lp-console__chan,
+.lp-console__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lp-console__chan {
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--da-text);
+}
+
+.lp-console__status {
+  letter-spacing: 0.12em;
+  color: var(--da-text-muted);
+}
+
+/* Static status lamp: no blinking */
+.lp-console__status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--da-accent);
+}
+
+.lp-console__body {
+  display: grid;
+  gap: 12px;
+  padding: 14px 14px 16px;
+}
+
+.lp-console__row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lp-console__row + .lp-console__row {
+  padding-top: 12px;
+  border-top: 1px solid var(--da-border);
+}
+
+.lp-console__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.lp-console__label {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+}
+
+/* A transcript turn: plain text behind a 2px rule, as in the consoles */
+.lp-console__quote {
+  padding-left: 12px;
+  border-left: 2px solid var(--da-border-strong);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--da-text);
+}
+
+.lp-console__value {
+  font-size: var(--da-font-size-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--da-text);
+}
+
+.lp-console__note {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  letter-spacing: 0.06em;
+  color: var(--da-text-muted);
+  white-space: nowrap;
+}
+
+/* Stamps: word plus shape, never colour alone */
+.lp-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  border-radius: var(--da-radius-sm);
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lp-stamp--ok {
+  color: var(--da-accent);
+}
+
+.lp-stamp--high {
+  color: var(--da-red);
+}
+
+/* High risk: a square, matching the consoles' risk stamp */
+.lp-stamp--high::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background-color: currentColor;
+}
+
+.lp-stamp__icon {
+  width: 10px;
+  height: 10px;
+}
+
+/* 20-segment risk bar. The fill is 80% wide, so its 6.25% period lands on
+   the track's 5% segments exactly. */
+.lp-meter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lp-meter__track {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 8px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--da-border) 0 calc(5% - 2px),
+    transparent calc(5% - 2px) 5%
+  );
+}
+
+.lp-meter__fill {
+  display: block;
+  width: 80%;
+  height: 100%;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--da-red) 0 calc(6.25% - 2px),
+    transparent calc(6.25% - 2px) 6.25%
+  );
+}
+
+.lp-meter__score {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--da-text);
+}
+
+/* ==========================================================================
+   The skeleton
+   Intro on the left, rail diagram on the right.
+   ========================================================================== */
+
+.lp-skeleton {
+  padding-bottom: var(--lp-section);
+}
+
+.lp-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lp-gap);
+  row-gap: 56px;
+  align-items: start;
+  padding-top: var(--lp-section);
+  border-top: 1px solid var(--da-border);
+}
+
+.lp-skeleton__intro {
+  grid-column: 1 / span 5;
+  min-width: 0;
+}
+
+/* The 7px offset lines the rail up with the kicker's rule. */
+.lp-skeleton__diagram {
+  grid-column: 7 / -1;
+  min-width: 0;
+  padding-top: 7px;
+}
+
+.lp-skel {
+  --lp-skel-line: var(--da-border-strong);
+}
+
+/* --- Shared layers: one horizontal rail, three small nodes --------------- */
+.lp-skel__layers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--lp-skel-line);
+}
+
+.lp-skel__layer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 24px 16px 0 20px;
+}
+
+/* Node, centred on the rail */
+.lp-skel__layer::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--da-text-muted);
+  background-color: var(--da-bg);
+}
+
+/* Tick down from the node, beside the label */
+.lp-skel__layer::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 0;
+  left: 0;
+  border-left: 1px solid var(--da-border);
+}
+
+/* The first tick is also the trunk the two apps branch from. */
+.lp-skel__layer:first-child::after {
+  border-left-color: var(--lp-skel-line);
+}
+
+.lp-skel__name {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--da-text);
+  white-space: nowrap;
+}
+
+.lp-skel__desc {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--da-text-muted);
+}
+
+/* --- Branches: the two apps leave the trunk and run under the rail ------- */
+.lp-skel__apps {
+  display: flex;
+  flex-direction: column;
+}
+
+.lp-skel__app {
+  --lp-app-pad: 28px;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  padding: var(--lp-app-pad) 0 0 32px;
+}
+
+/* Each row is 15px tall, so its centre sits 7.5px below the padding. The
+   elbow and the end of the trunk are placed from that. */
+.lp-skel__app > * {
+  line-height: 15px;
+}
+
+/* Trunk segment down the left edge */
+.lp-skel__app::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 1px solid var(--lp-skel-line);
+}
+
+.lp-skel__app:last-child::before {
+  bottom: auto;
+  height: calc(var(--lp-app-pad) + 8px);
+}
+
+/* Elbow from the trunk into the app's node */
+.lp-skel__app::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--lp-app-pad) + 7px);
+  left: 0;
+  width: 32px;
+  border-top: 1px solid var(--lp-skel-line);
+  border-top-color: color-mix(in srgb, var(--da-accent) 55%, var(--lp-skel-line));
+}
+
+.lp-skel__node {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background-color: var(--da-accent);
+}
+
+.lp-skel__chan {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+  white-space: nowrap;
+}
+
+/* Track: the branch runs on under the shared rail and ends in a node */
+.lp-skel__track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 24px;
+  height: 1px;
+  background-color: color-mix(in srgb, var(--da-accent) 40%, transparent);
+}
+
+.lp-skel__track::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 5px;
+  height: 5px;
+  background-color: var(--da-accent);
+}
+
+/* ==========================================================================
+   Product cards
+   The main conversion points. One stretched link per card.
+   ========================================================================== */
+
+.lp-apps {
+  padding-bottom: var(--lp-section);
+}
+
+.lp-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lp-gap);
+}
+
+.lp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(24px, 3.4vw, 44px);
+  border: 1px solid var(--da-border);
+  border-radius: var(--da-radius-lg);
+  background-color: var(--da-bg-raised);
+  box-shadow: var(--da-shadow-1);
+  transition:
+    transform var(--lp-hover),
+    border-color var(--lp-hover),
+    box-shadow var(--lp-hover);
+}
+
+/* Accent line along the top edge, between the corners */
+.lp-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: var(--da-radius-lg);
+  left: var(--da-radius-lg);
+  height: 2px;
+  background-color: var(--da-accent);
+}
+
+.lp-card__chan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
+}
+
+.lp-card__chan::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background-color: var(--da-accent);
+}
+
+.lp-card__title {
+  margin-top: clamp(28px, 4vw, 48px);
+  font-family: var(--da-font-display);
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--da-text);
+}
+
+.lp-card__desc {
+  max-width: 36ch;
+  margin-top: 12px;
+  font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+  line-height: 1.5;
+  color: var(--da-text-muted);
+  text-wrap: pretty;
+}
+
+.lp-card__list {
+  margin-top: 32px;
+  border-top: 1px solid var(--da-border);
+}
+
+.lp-card__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--da-border);
+  font-size: var(--da-font-size-base);
+  line-height: 1.5;
+  color: var(--da-text);
+}
+
+/* Short accent dash, centred on the first line */
+.lp-card__item::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 1px;
+  margin-top: calc(0.75em - 0.5px);
+  background-color: var(--da-accent);
+}
+
+.lp-card__foot {
+  margin-top: auto;
+  padding-top: 32px;
+}
+
+.lp-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--da-accent);
+  font-size: var(--da-font-size-base);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Stretched over the whole card. The extra 3px at the bottom keeps the
+   pointer inside while the card lifts, so hover does not flicker. */
+.lp-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -3px;
+  z-index: 1;
+  border-radius: var(--da-radius-lg);
+}
+
+/* Draw the focus ring around the card, not just the link text. Browsers
+   without :has() keep the shared ring on the link itself. */
+@supports selector(:has(*)) {
+  .lp-card__link:focus-visible {
+    outline: none;
+  }
+
+  .lp-card:has(.lp-card__link:focus-visible) {
+    border-color: var(--da-line-bright);
+    outline: var(--da-focus-ring);
+    outline-offset: var(--da-focus-offset);
+  }
+}
+
+/* ==========================================================================
+   Closing strip
+   ========================================================================== */
+
+.lp-closing {
+  border-top: 1px solid var(--da-border);
+  background-color: var(--da-bg-raised);
+}
+
+.lp-closing__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--lp-gap);
+  row-gap: 24px;
+  align-items: end;
+  padding-block: clamp(56px, 7vw, 96px);
+}
+
+.lp-closing__title {
+  grid-column: 1 / span 6;
+  margin-top: 0;
+}
+
+.lp-closing__copy {
+  grid-column: 7 / -1;
+  min-width: 0;
+}
+
+.lp-closing__text {
+  max-width: 44ch;
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--da-text);
+  text-wrap: pretty;
+}
+
+.lp-closing__note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--da-text-muted);
+}
+
+.lp-closing__note::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 1px;
+  background-color: var(--da-border-strong);
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+
+.lp-footer {
+  border-top: 1px solid var(--da-border);
+}
+
+.lp-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding-block: 20px;
+}
+
+.lp-footer__id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  min-width: 0;
+}
+
+.lp-footer__mark {
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--da-text);
+}
+
+.lp-footer__credit {
+  font-size: var(--da-font-size-sm);
+  color: var(--da-text-muted);
+}
+
+/* The negative margin lines the last link's text up with the content edge. */
+.lp-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  margin-right: -10px;
+}
+
+.lp-footer__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: var(--da-radius-sm);
+  color: var(--da-text-muted);
+  font-size: var(--da-font-size-sm);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--lp-hover);
+}
+
+.lp-footer__link:hover {
+  color: var(--da-text);
+}
+
+.lp-footer__link .lp-arrow {
+  width: 14px;
+  height: 14px;
+}
+
+/* ==========================================================================
+   Motion
+   One-time entrance and small hover cues. Both run only when the user has
+   not asked for reduced motion; otherwise nothing moves at all. Only
+   opacity and transform animate, never layout.
+   ========================================================================== */
+
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Fill mode "backwards" hands the element back to its own styles when the
+     entrance ends, so the card hover lift still works afterwards. */
+  .lp-rise {
+    animation: lp-rise 720ms var(--lp-ease) backwards;
+    animation-delay: var(--lp-delay, 0ms);
+  }
+
+  .lp-rise--1 { --lp-delay: 75ms; }
+  .lp-rise--2 { --lp-delay: 150ms; }
+  .lp-rise--3 { --lp-delay: 225ms; }
+  .lp-rise--4 { --lp-delay: 300ms; }
+  .lp-rise--5 { --lp-delay: 375ms; }
+  .lp-rise--6 { --lp-delay: 450ms; }
+}
+
+@media (hover: hover) {
+  .lp-card:hover {
+    border-color: var(--da-line-bright);
+    box-shadow: var(--da-shadow-2);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lp-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .lp-btn:hover .lp-arrow,
+  .lp-card:hover .lp-arrow {
+    transform: translateX(2px);
+  }
+
+  .lp-footer__link:hover .lp-arrow--up {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ==========================================================================
+   Contrast
+   The shared tokens already raise text and border contrast. Here the
+   decorative backdrop goes away and the main edges get stronger.
+   ========================================================================== */
+
+@media (prefers-contrast: more) {
+  .lp-page::before,
+  .lp-page::after {
+    display: none;
+  }
+
+  .lp-card,
+  .lp-console,
+  .lp-status {
+    border-color: var(--da-border-strong);
+  }
+
+  /* Hover and focus must brighten the stronger border, not dim it. */
+  .lp-card {
+    --da-line-bright: var(--da-text-muted);
+  }
+
+  .lp-btn {
+    border-color: var(--da-accent);
+  }
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+/* Tablet: hero and skeleton go to one column. The preview sits under the
+   copy at a readable width. */
+@media (max-width: 1023px) {
+  .lp-hero__copy,
+  .lp-hero__visual,
+  .lp-skeleton__intro,
+  .lp-skeleton__diagram {
+    grid-column: 1 / -1;
+  }
+
+  .lp-hero__visual {
+    width: 100%;
+    max-width: 620px;
+  }
+
+  .lp-skeleton__diagram {
+    padding-top: 0;
+  }
+}
+
+/* Cards, closing strip, and footer stack. */
+@media (max-width: 719px) {
+  .lp-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-closing__title,
+  .lp-closing__copy {
+    grid-column: 1 / -1;
+  }
+
+  .lp-footer__inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-block: 24px 16px;
+  }
+
+  .lp-footer__nav {
+    margin-right: 0;
+    margin-left: -10px;
+  }
+}
+
+/* The status chip hides; the skeleton rail becomes a vertical stack. */
+@media (max-width: 639px) {
+  .lp-status {
+    display: none;
+  }
+
+  .lp-header__end {
+    margin-right: -12px;
+  }
+
+  .lp-skel__layers {
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 0;
+  }
+
+  .lp-skel__layer {
+    gap: 6px;
+    padding: 0 0 24px 32px;
+  }
+
+  /* Node beside the name's first line */
+  .lp-skel__layer::before {
+    top: 3px;
+  }
+
+  /* The ticks join into one vertical rail that starts at the first node. */
+  .lp-skel__layer::after,
+  .lp-skel__layer:first-child::after {
+    top: 0;
+    border-left-color: var(--lp-skel-line);
+  }
+
+  .lp-skel__layer:first-child::after {
+    top: 8px;
+  }
+
+  .lp-skel__app {
+    --lp-app-pad: 20px;
+
+    display: grid;
+    grid-template-columns: 7px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 14px;
+  }
+
+  .lp-skel__app:first-child {
+    --lp-app-pad: 4px;
+  }
+
+  .lp-skel__chan {
+    grid-column: 2;
+  }
+
+  .lp-skel__track {
+    display: none;
+  }
+}
+
+/* The preview cards stack straight, with a small gap instead of an overlap. */
+@media (max-width: 599px) {
+  .lp-preview {
+    --lp-shift: 0px;
+    --lp-stack: 12px;
+  }
+}
+
+/* The hero buttons stack, full width. */
+@media (max-width: 519px) {
+  .lp-hero__actions {
+    flex-direction: column;
+  }
+
+  .lp-btn {
+    width: 100%;
+  }
+}
+
+/* Small phones: the brand keeps its mark and name; the tagline hides. */
+@media (max-width: 479px) {
+  .lp-header__inner {
+    gap: 12px;
+  }
+
+  .lp-brand__tag {
+    display: none;
+  }
+
+  .lp-header__end {
+    margin-right: -10px;
+  }
+
+  .lp-nav__link {
+    padding-inline: 10px;
+    font-size: var(--da-font-size-sm);
+  }
+}

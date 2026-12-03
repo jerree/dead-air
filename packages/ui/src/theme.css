@@ -1,35 +1,51 @@
 /* ==========================================================================
-   Dead Air — design tokens  (Pass 1 retune)
+   Dead Air — design tokens and shared components  (modern editorial dark)
    Import once at the app root. All component styles use the da- prefix.
+
+   Phase 1: tokens. Phase 3: PhoneFrame, Transcript, RiskMeter, AlertPanel.
+   Near-black neutral surfaces, warm off-white text, crisp 1px borders,
+   restrained accents, local font stacks. Existing --da-* names are kept; new
+   tokens are additive.
+
+   Contrast against --da-bg (#0a0a0b), measured as WCAG ratios:
+     --da-text 17:1, --da-text-muted 8:1, --da-amber 9.8:1, --da-green 12.6:1,
+     --da-yellow 12.2:1, --da-red 6.5:1.
+   --da-text-faint is about 3.8:1: for dividers, disabled states, and hints
+   that are not essential. Never use it for text that must be read.
    ========================================================================== */
 
 :root {
   /* --- Surfaces --- */
-  --da-bg:          #070a08;
-  --da-bg-raised:   #0d120e;
-  --da-bg-sunken:   #050806;
-  --da-border:      #243027;
-  --da-line-bright: #3a4a3d;
+  --da-bg:            #0a0a0b;
+  --da-bg-raised:     #121214;
+  --da-bg-elevated:   #18181b;
+  --da-bg-sunken:     #060607;
+  --da-border:        #2a2a2e;
+  --da-border-strong: #4a4a52;
+  --da-line-bright:   #3f3f45;
 
   /* --- Text --- */
-  --da-text:        #e6e1d1;
-  --da-text-muted:  #a8a695;
+  --da-text:        #f2efe8;
+  --da-text-muted:  #a8a49a;
+  --da-text-faint:  #706d66;
 
   /* --- Accents --- */
-  --da-amber:       #ffb347;
-  --da-amber-dim:   #5a3a12;
-  --da-green:       #7dffa0;
-  --da-green-dim:   #14361f;
-  --da-red:         #ff6b5a;
-  --da-red-dim:     #3a0f0b;
-  --da-yellow:      #ffd166;
-  --da-yellow-dim:  #3a2e0a;
+  --da-amber:       #f5a623;
+  --da-amber-dim:   #4a2f08;
+  --da-green:       #63e6a7;
+  --da-green-dim:   #0f3a27;
+  --da-red:         #ff5c5c;
+  --da-red-dim:     #3d0d0d;
+  --da-yellow:      #f5c451;
+  --da-yellow-dim:  #3d2f08;
 
-  /* --- Hardware --- */
-  --da-brass:       #b08d57;
-  --da-brass-hi:    #d8b878;
-  --da-paper:       #d9d2bd;
-  --da-ink:         #1a1a14;
+  /* --- Legacy tokens ---
+     Names are kept for compatibility. Values are restrained warm neutrals.
+     Only --da-brass-hi is still in use (the focus ring). */
+  --da-brass:       #8f8a7c;
+  --da-brass-hi:    #e4dccb;
+  --da-paper:       #ece8de;
+  --da-ink:         #141413;
 
   /* --- Channel accent (overridden per-app) --- */
   --da-accent:      var(--da-amber);
@@ -37,22 +53,34 @@
   /* --- Phone line prefix (overridden per-app) --- */
   --da-line-prefix: "LINE 01 — ";
 
-  /* --- Focus ring (brass) --- */
+  /* --- Focus ring (warm light, high contrast on every surface) --- */
   --da-focus-ring:   2px solid var(--da-brass-hi);
   --da-focus-offset: 3px;
 
-  /* --- Typography --- */
-  --da-font-machine: ui-monospace, "Cascadia Mono", "SF Mono", Consolas,
+  /* --- Typography ---
+     Local font stacks only: no runtime web fonts. Each stack falls back to
+     whatever the OS provides. */
+  --da-font-display: "Bahnschrift", "Segoe UI Variable Display",
+                     "Aptos Display", "Helvetica Neue", Arial, sans-serif;
+  --da-font-body:    "Segoe UI Variable Text", "Aptos", "Segoe UI",
+                     "Helvetica Neue", Arial, sans-serif;
+  --da-font-mono:    "Cascadia Mono", "SF Mono", Consolas,
                      "Liberation Mono", monospace;
-  --da-font-voice:   Georgia, "Times New Roman", serif;
-  --da-font-family:  var(--da-font-voice);
 
-  --da-font-size-label: 0.6875rem;  /* 11px — etched labels */
-  --da-font-size-sm:    0.75rem;    /* 12px — machine body */
-  --da-font-size-base:  1rem;       /* 16px — minimum body */
-  --da-font-size-lg:    1.125rem;   /* 18px — transcript caller */
-  --da-font-size-xl:    1.5rem;     /* 24px */
-  --da-font-size-2xl:   2rem;       /* 32px */
+  /* Existing names, now pointing at the modern stacks. */
+  --da-font-machine: var(--da-font-mono);
+  --da-font-voice:   var(--da-font-body);
+  --da-font-family:  var(--da-font-body);
+
+  --da-font-size-label: 0.6875rem;  /* 11px: small uppercase labels */
+  --da-font-size-xs:    0.75rem;    /* 12px */
+  --da-font-size-sm:    0.875rem;   /* 14px */
+  --da-font-size-base:  1rem;       /* 16px: minimum body */
+  --da-font-size-lg:    1.125rem;   /* 18px: transcript caller */
+  --da-font-size-xl:    1.25rem;    /* 20px */
+  --da-font-size-2xl:   1.75rem;    /* 28px */
+  --da-font-size-3xl:   2.5rem;     /* 40px */
+  --da-font-size-4xl:   3.5rem;     /* 56px */
   --da-line-height: 1.5;
 
   /* --- Spacing (4px base) --- */
@@ -62,14 +90,22 @@
   --da-space-lg:  1.5rem;    /* 24px */
   --da-space-xl:  2rem;      /* 32px */
   --da-space-2xl: 4rem;      /* 64px */
+  --da-space-3xl: 6rem;      /* 96px */
 
-  /* --- Radii — hardware is square --- */
-  --da-radius-sm: 1px;
-  --da-radius-md: 2px;
-  --da-radius-lg: 2px;
+  /* --- Radii: modern but not bubbly. No pill radii. --- */
+  --da-radius-sm: 6px;
+  --da-radius-md: 10px;
+  --da-radius-lg: 14px;
+  --da-radius-xl: 20px;
 
-  /* --- Transitions --- */
-  --da-transition: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* --- Depth: subtle, used sparingly. No glass, no blur. --- */
+  --da-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --da-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --da-shadow-3: 0 24px 64px rgba(0, 0, 0, 0.45);
+  --da-shadow-inset: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+
+  /* --- Motion --- */
+  --da-transition: 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* --- Global focus ring --- */
@@ -87,175 +123,112 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .da-transcript__cursor {
-    animation: none !important;
-    opacity: 0 !important;
-  }
 }
 
 /* --- High contrast --- */
 @media (prefers-contrast: more) {
   :root {
-    --da-text:       #ffffff;
-    --da-text-muted: #cccccc;
-    --da-border:     #666666;
+    --da-text:          #ffffff;
+    --da-text-muted:    #cccccc;
+    --da-text-faint:    #b3b3b3;
+    --da-border:        #666666;
+    --da-border-strong: #8a8a8a;
   }
 }
 
 /* ==========================================================================
    PhoneFrame  (.da-phone)
+   A clean device surface: a raised frame around a sunken screen.
    ========================================================================== */
 
-/* Outer bakelite body */
 .da-phone {
   display: flex;
   flex-direction: column;
-  position: relative;
-  background: linear-gradient(180deg, #121a14 0%, #0b100c 100%);
+  min-width: 0;
+  padding: var(--da-space-sm);
+  background-color: var(--da-bg-raised);
   border: 1px solid var(--da-border);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 0 0 1px #000;
-
-  /* Four corner screws via background layers */
-  background-image:
-    radial-gradient(circle 4px at 10px 10px,  var(--da-brass) 55%, transparent 56%),
-    radial-gradient(circle 4px at calc(100% - 10px) 10px, var(--da-brass) 55%, transparent 56%),
-    radial-gradient(circle 4px at 10px calc(100% - 10px), var(--da-brass) 55%, transparent 56%),
-    radial-gradient(circle 4px at calc(100% - 10px) calc(100% - 10px), var(--da-brass) 55%, transparent 56%),
-    linear-gradient(180deg, #121a14 0%, #0b100c 100%);
-  background-repeat: no-repeat;
+  border-radius: var(--da-radius-xl);
+  box-shadow: var(--da-shadow-2);
 }
 
-/* Brass bezel strip across the top */
-.da-phone::before {
-  content: "";
-  display: block;
-  height: 6px;
-  background: linear-gradient(180deg, var(--da-brass-hi) 0%, #8a6a3c 55%, var(--da-brass) 100%);
-  border-bottom: 1px solid #000;
-}
-
-/* Coiled cord — right edge, desktop only */
-@media (min-width: 900px) {
-  .da-phone::after {
-    content: "";
-    position: absolute;
-    top: 48px;
-    right: -12px;
-    width: 12px;
-    bottom: 48px;
-    background: repeating-radial-gradient(
-      ellipse 10px 6px at 50% 50%,
-      var(--da-brass-hi) 0%,
-      var(--da-brass-hi) 30%,
-      var(--da-brass) 31%,
-      var(--da-brass) 48%,
-      transparent 49%,
-      transparent 100%
-    );
-    background-size: 12px 10px;
-    pointer-events: none;
-  }
-}
-
-/* Inset dark screen */
 .da-phone__screen {
-  position: relative;
-  margin: var(--da-space-sm) var(--da-space-md) var(--da-space-md);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   background-color: var(--da-bg-sunken);
   border: 1px solid var(--da-border);
-  box-shadow:
-    inset 0 0 40px rgba(0, 0, 0, 0.8),
-    inset 0 0 2px #000;
+  border-radius: var(--da-radius-lg);
+  box-shadow: var(--da-shadow-inset);
   overflow: hidden;
 }
 
-/* Scanline overlay over the screen */
-.da-phone__screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 2px,
-    rgba(0, 0, 0, 0.28) 2px,
-    rgba(0, 0, 0, 0.28) 3px
-  );
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* Screen header: LINE 01 — caller + status LED */
+/* Header: caller on the left, status on the right */
 .da-phone__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--da-space-xs) var(--da-space-md);
   padding: var(--da-space-sm) var(--da-space-md);
   border-bottom: 1px solid var(--da-border);
-  gap: var(--da-space-sm);
-  flex-wrap: wrap;
 }
 
 .da-phone__caller {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 600;
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
   margin: 0;
   min-width: 0;
   max-width: 100%;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--da-text-muted);
 }
 
-/* "LINE 01 —" prefix injected via CSS token */
+/* "LINE 01 —" prefix, set per app through --da-line-prefix.
+   Muted, not faint: it is readable text and must meet 4.5:1. */
 .da-phone__caller::before {
   content: var(--da-line-prefix);
-  color: var(--da-line-bright);
+  color: var(--da-text-muted);
 }
 
-/* Status: LED dot + text */
+/* Status: accent dot + text */
 .da-phone__status-wrap {
   display: flex;
   align-items: center;
-  gap: var(--da-space-xs);
+  gap: var(--da-space-sm);
   min-width: 0;
   max-width: 100%;
 }
 
-/* LED dot drawn as a pseudo-element on a wrapper span */
 .da-phone__led {
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background-color: var(--da-accent);
-  box-shadow: 0 0 4px var(--da-accent);
-  flex-shrink: 0;
 }
 
 .da-phone__status {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
-  text-shadow: 0 1px 0 #000;
   margin: 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--da-text);
 }
 
 @media (max-width: 600px) {
   .da-phone__head {
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: var(--da-space-xs);
   }
 
   .da-phone__status-wrap {
@@ -263,62 +236,60 @@
   }
 }
 
-/* Transcript scroll area */
+/* Transcript area: scrolls inside the screen, never clips the page */
 .da-phone__body {
-  position: relative;
-  z-index: 1;
-  padding: var(--da-space-md);
+  min-height: 20rem;
+  max-height: 58vh;
+  padding: var(--da-space-md) var(--da-space-lg);
   overflow-y: auto;
-  max-height: 55vh;
   scrollbar-width: thin;
-  scrollbar-color: var(--da-border) transparent;
+  scrollbar-color: var(--da-border-strong) transparent;
+}
+
+@media (max-width: 600px) {
+  .da-phone__body {
+    min-height: 14rem;
+    padding: var(--da-space-md);
+  }
 }
 
 /* ==========================================================================
    Transcript  (.da-transcript)
+   Calm full-width rows with a 2px left rule. No bubbles.
    ========================================================================== */
 
 .da-transcript {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: var(--da-space-md);
 }
 
-/* Empty state: waiting signal + blinking block cursor */
+/* Empty state: a quiet line and a static block cursor */
 .da-transcript__empty {
-  font-family: var(--da-font-machine);
-  font-size: 0.875rem; /* 14px */
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
-  text-shadow: 0 1px 0 #000;
   padding: var(--da-space-lg) 0;
+  font-family: var(--da-font-mono);
+  font-size: var(--da-font-size-sm);
+  letter-spacing: 0.08em;
+  color: var(--da-text-muted);
 }
 
 .da-transcript__cursor {
   display: inline-block;
   width: 0.6em;
   height: 1em;
-  background-color: var(--da-text-muted);
+  margin-left: 4px;
   vertical-align: text-bottom;
-  margin-left: 2px;
-  animation: da-blink 1.1s step-start infinite;
+  background-color: var(--da-text-muted);
 }
 
-@keyframes da-blink {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0; }
-}
-
-/* Each turn: full-width, left rule */
+/* One turn */
 .da-transcript__turn {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--da-space-sm) var(--da-space-sm) var(--da-space-sm) var(--da-space-md);
+  gap: var(--da-space-xs);
+  padding-left: var(--da-space-md);
   border-left: 2px solid var(--da-border);
-  /* Entry animation */
-  animation: da-turn-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: da-turn-in 120ms ease-out both;
 }
 
 @keyframes da-turn-in {
@@ -326,87 +297,77 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.da-transcript__turn--caller {
-  border-left-color: var(--da-border);
-  margin-bottom: var(--da-space-xs);
-}
-
 .da-transcript__turn--agent {
   border-left-color: var(--da-accent);
-  background-color: rgba(255, 255, 255, 0.02);
-  margin-bottom: var(--da-space-sm);
 }
 
-/* Row label: CALLER / AGENT */
+/* CALLER / AGENT */
 .da-transcript__label {
-  font-family: var(--da-font-machine);
+  font-family: var(--da-font-mono);
   font-size: var(--da-font-size-label);
   font-weight: 600;
-  color: var(--da-text-muted);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
+  color: var(--da-text-muted);
 }
 
 .da-transcript__turn--agent .da-transcript__label {
   color: var(--da-accent);
 }
 
-/* Text — caller in voice, agent in machine */
 .da-transcript__bubble {
-  font-size: var(--da-font-size-lg); /* 18px */
+  margin: 0;
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-lg);
   line-height: var(--da-line-height);
   color: var(--da-text);
-  margin: 0;
-  font-family: var(--da-font-voice);
-  /* No border, no background, no border-radius */
+  overflow-wrap: anywhere;
 }
 
 .da-transcript__turn--agent .da-transcript__bubble {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-base); /* 16px */
-  color: #d4f0da;
-  text-shadow: 0 0 8px rgba(125, 255, 160, 0.25);
+  font-size: var(--da-font-size-base);
 }
 
-/* Interim turn — dimmed, not final */
-.da-transcript__turn--interim {
-  opacity: 0.45;
-}
-
+/* Interim speech: muted until it is final */
 .da-transcript__bubble--interim {
   font-style: italic;
+  color: var(--da-text-muted);
 }
 
-/* Blinking caret for interim text */
+/* Blinking caret for interim text. Stops, staying visible, under reduced motion. */
 .da-transcript__caret {
   display: inline-block;
   width: 2px;
   height: 1em;
-  background-color: var(--da-text-muted);
-  vertical-align: text-bottom;
   margin-left: 2px;
+  vertical-align: text-bottom;
+  background-color: var(--da-text-muted);
   animation: da-blink 1.1s step-start infinite;
+}
+
+@keyframes da-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .da-transcript__caret {
     animation: none;
-    opacity: 0;
   }
 }
 
 /* ==========================================================================
    RiskMeter  (.da-risk-meter)
+   Content only. The app wraps it in a panel, so there is no background,
+   border, radius, or padding here.
    ========================================================================== */
 
 .da-risk-meter {
   display: flex;
   flex-direction: column;
-  gap: var(--da-space-sm);
+  gap: var(--da-space-md);
 }
 
-/* Header row: THREAT LEVEL label + stamp */
 .da-risk-meter__header {
   display: flex;
   align-items: center;
@@ -414,238 +375,221 @@
   gap: var(--da-space-sm);
 }
 
-.da-risk-meter__label {
-  font-family: var(--da-font-machine);
+.da-risk-meter__label,
+.da-risk-meter__signals-heading {
+  font-family: var(--da-font-mono);
   font-size: var(--da-font-size-label);
   font-weight: 600;
-  color: var(--da-text-muted);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
+  color: var(--da-text-muted);
 }
 
-/* Level stamp: shape + text */
+/* Level stamp: word + shape + color, never color alone */
 .da-risk-meter__level {
   display: flex;
   align-items: center;
-  gap: var(--da-space-xs);
-  font-family: var(--da-font-machine);
+  gap: var(--da-space-sm);
+  font-family: var(--da-font-mono);
   font-size: var(--da-font-size-sm);
   font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.10em;
 }
 
-/* Shape drawn as a pseudo-element (circle / triangle / square) */
 .da-risk-meter__level::before {
   content: "";
-  display: inline-block;
   flex-shrink: 0;
+  width: 9px;
+  height: 9px;
 }
 
+/* low: circle */
 .da-risk-meter__level--low {
   color: var(--da-green);
 }
 .da-risk-meter__level--low::before {
-  width: 7px;
-  height: 7px;
   border-radius: 50%;
   background-color: var(--da-green);
-  box-shadow: 0 0 4px var(--da-green);
 }
 
+/* medium: triangle */
 .da-risk-meter__level--medium {
   color: var(--da-yellow);
 }
-/* Triangle via clip-path */
 .da-risk-meter__level--medium::before {
-  width: 8px;
-  height: 8px;
   background-color: var(--da-yellow);
   clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
-  box-shadow: none;
 }
 
+/* high: square */
 .da-risk-meter__level--high {
   color: var(--da-red);
 }
-/* Square */
 .da-risk-meter__level--high::before {
-  width: 7px;
-  height: 7px;
   background-color: var(--da-red);
-  box-shadow: 0 0 4px var(--da-red);
 }
 
-/* VU-bar track: inset panel */
+/* Bar: 20 segments. Empty segments show as faint blocks; the fill sits on
+   top and a repeating gap pattern cuts it into the same 20 segments. */
 .da-risk-meter__track {
   position: relative;
-  height: 18px;
-  background-color: var(--da-bg-sunken);
-  border: 1px solid var(--da-border);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+  height: 12px;
   overflow: hidden;
+  background-color: var(--da-bg-sunken);
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--da-bg-elevated) 0,
+    var(--da-bg-elevated) calc(5% - 2px),
+    transparent calc(5% - 2px),
+    transparent 5%
+  );
+  border: 1px solid var(--da-border);
+  /* Half the token radius keeps a 12px bar from turning into a pill. */
+  border-radius: calc(var(--da-radius-sm) / 2);
 }
 
-/* Segment overlay — 20 segments drawn with repeating gradient */
 .da-risk-meter__track::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 2;
+  pointer-events: none;
   background: repeating-linear-gradient(
     to right,
-    transparent 0%,
-    transparent calc(5% - 1px),
-    rgba(0, 0, 0, 0.5) calc(5% - 1px),
-    rgba(0, 0, 0, 0.5) 5%
+    transparent 0,
+    transparent calc(5% - 2px),
+    var(--da-bg-sunken) calc(5% - 2px),
+    var(--da-bg-sunken) 5%
   );
-  pointer-events: none;
-  z-index: 2;
 }
 
-/* Filled bar */
 .da-risk-meter__fill {
-  height: 100%;
-  transition: width var(--da-transition), background-color var(--da-transition);
   position: relative;
   z-index: 1;
+  height: 100%;
+  transition:
+    width var(--da-transition),
+    background-color var(--da-transition);
 }
 
 .da-risk-meter__fill--low    { background-color: var(--da-green); }
 .da-risk-meter__fill--medium { background-color: var(--da-yellow); }
 .da-risk-meter__fill--high   { background-color: var(--da-red); }
 
-/* Brass needle at score position, set via --da-score inline property */
+/* Marker at the score. --da-score is set inline by the component. */
 .da-risk-meter__needle {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  left: var(--da-score, 0%);
-  background: linear-gradient(180deg, var(--da-brass-hi), var(--da-brass));
-  box-shadow: 0 0 4px var(--da-brass-hi);
   z-index: 3;
+  width: 2px;
+  left: clamp(0px, calc(var(--da-score, 0%) - 1px), calc(100% - 2px));
+  background-color: var(--da-text);
   transition: left var(--da-transition);
 }
 
-/* Signals list */
+/* Signals list: sits closer to its heading than to the bar */
 .da-risk-meter__signals-heading {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  font-weight: 600;
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
-  margin-bottom: 2px;
+  margin-bottom: calc(var(--da-space-sm) * -1);
 }
 
 .da-risk-meter__reasons {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .da-risk-meter__reason {
   display: flex;
   align-items: flex-start;
-  gap: var(--da-space-xs);
-  font-family: var(--da-font-machine);
-  font-size: 0.875rem; /* 14px */
+  gap: var(--da-space-sm);
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-sm);
+  line-height: 1.45;
   color: var(--da-text-muted);
-  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
-/* 6px LED square as a pseudo-element */
+/* 6px square marker, colored by level */
 .da-risk-meter__reason::before {
   content: "";
-  display: inline-block;
+  flex-shrink: 0;
   width: 6px;
   height: 6px;
-  flex-shrink: 0;
-  margin-top: 3px;
+  margin-top: 0.5em;
   background-color: var(--da-green);
-  box-shadow: 0 0 3px var(--da-green);
 }
 
-.da-risk-meter__reason--medium::before {
-  background-color: var(--da-yellow);
-  box-shadow: 0 0 3px var(--da-yellow);
-}
-
-.da-risk-meter__reason--high::before {
-  background-color: var(--da-red);
-  box-shadow: 0 0 3px var(--da-red);
-}
+.da-risk-meter__reason--medium::before { background-color: var(--da-yellow); }
+.da-risk-meter__reason--high::before   { background-color: var(--da-red); }
 
 /* ==========================================================================
    AlertPanel  (.da-alert-panel)
    ========================================================================== */
 
-/* Active: teletype paper slip */
+/* Active: a red-bordered card. One border pulse on arrival, then static. */
 .da-alert-panel--active {
-  background-color: var(--da-paper);
-  color: var(--da-ink);
-  border: 1px solid var(--da-ink);
-  border-top: 2px dashed var(--da-ink);
+  min-width: 0;
   padding: var(--da-space-md) var(--da-space-lg);
-  animation: da-alert-pulse 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 1;
+  background-color: var(--da-bg-raised);
+  border: 1px solid var(--da-red);
+  border-radius: var(--da-radius-lg);
+  box-shadow: var(--da-shadow-1);
+  color: var(--da-text);
+  animation: da-alert-pulse 600ms ease-out 1;
 }
 
 @keyframes da-alert-pulse {
-  0%   { border-color: var(--da-red); }
-  100% { border-color: var(--da-ink); }
+  from { border-color: var(--da-text); }
+  to   { border-color: var(--da-red); }
 }
 
-/* Stamp header: OUTBOUND ALERT, slightly tilted */
 .da-alert-panel__stamp {
-  display: inline-block;
-  font-family: var(--da-font-machine);
+  display: block;
+  margin-bottom: var(--da-space-xs);
+  font-family: var(--da-font-mono);
   font-size: var(--da-font-size-label);
   font-weight: 700;
-  color: #a3261a;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  transform: rotate(-2deg);
-  transform-origin: left center;
-  margin-bottom: var(--da-space-xs);
+  color: var(--da-red);
 }
 
 .da-alert-panel__to {
-  font-family: var(--da-font-machine);
+  margin: 0 0 var(--da-space-sm);
+  font-family: var(--da-font-mono);
   font-size: var(--da-font-size-label);
   font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.10em;
-  color: var(--da-ink);
-  margin: 0 0 var(--da-space-xs);
+  color: var(--da-text-muted);
 }
 
 .da-alert-panel__message {
-  font-family: var(--da-font-machine);
-  font-size: 1rem; /* 16px */
-  color: var(--da-ink);
-  line-height: 1.5;
   margin: 0;
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-base);
+  line-height: var(--da-line-height);
+  color: var(--da-text);
+  overflow-wrap: anywhere;
 }
 
-/* Empty: dark inset with dashed hairline */
+/* Empty: quiet, dashed, no shadow */
 .da-alert-panel--empty {
+  min-width: 0;
+  padding: var(--da-space-md) var(--da-space-lg);
   background-color: var(--da-bg-sunken);
   border: 1px dashed var(--da-border);
-  padding: var(--da-space-md) var(--da-space-lg);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  border-radius: var(--da-radius-lg);
 }
 
 .da-alert-panel__empty {
-  font-family: var(--da-font-machine);
-  font-size: var(--da-font-size-label);
-  color: var(--da-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-shadow: 0 1px 0 #000;
   margin: 0;
+  font-family: var(--da-font-body);
+  font-size: var(--da-font-size-sm);
+  color: var(--da-text-muted);
 }

@@ -9,7 +9,10 @@
   "scripts": {
     "dev:deadringer": "npm run dev --workspace=apps/deadringer",
     "dev:saltline": "npm run dev --workspace=apps/saltline",
-    "test": "npm run test --workspace=packages/engine",
+    "dev:landing": "npm run dev --workspace=apps/landing",
+    "dev:server": "node server/index.mjs",
+    "test": "npm run test --workspace=packages/engine && npm run test:server",
+    "test:server": "node --test server/validate.test.mjs server/index.test.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run typecheck && npm run build --workspaces --if-present"
   }

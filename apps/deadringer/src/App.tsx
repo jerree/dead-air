@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
-import { respond, DEFAULT_BUSINESS } from "@dead-air/engine";
-import type { EngineReply } from "@dead-air/engine";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { createSession, polishReply, DEFAULT_BUSINESS } from "@dead-air/engine";
+import type { Booking, Session, SessionReply } from "@dead-air/engine";
 import {
   PhoneFrame,
   Transcript,
@@ -8,6 +8,8 @@ import {
   AlertPanel,
   useVoiceCall,
   useClock,
+  HalloweenLayer,
+  LivingWeb,
 } from "@dead-air/ui";
 import type { TranscriptTurn } from "@dead-air/ui";
 
@@ -44,7 +46,17 @@ const PRESETS: Preset[] = [
 ];
 
 const GREETING = `${DEFAULT_BUSINESS.name}, how can I help?`;
+// Last-resort greeting audio, served from public/. Chrome's own voice is used
+// first so the greeting sounds like the rest of the call; this file is only
+// used if Chrome never starts speaking.
+const GREETING_AUDIO_SRC = "/greeting.wav";
 const SILENCE_TIMEOUT_MS = 60_000;
+
+// Some voices read "Ada" as the letters A-D-A. Speak a phonetic spelling
+// instead; the transcript and UI keep the real name.
+function toSpeechText(text: string): string {
+  return text.replace(/\bAda\b/gi, "Ay-duh");
+}
 
 // ---------------------------------------------------------------------------
 // App
@@ -53,23 +65,62 @@ const SILENCE_TIMEOUT_MS = 60_000;
 export function App() {
   const [turns, setTurns] = useState<TranscriptTurn[]>([]);
   const [inputText, setInputText] = useState("");
-  const [lastReply, setLastReply] = useState<EngineReply | null>(null);
+  const [lastReply, setLastReply] = useState<SessionReply | null>(null);
+  const [booking, setBooking] = useState<Partial<Booking>>({});
   const [callStatus, setCallStatus] = useState("Waiting for caller…");
   const [live, setLive] = useState(false);
   const [interimText, setInterimText] = useState("");
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  // The fixed greeting uses Chrome's own voice first, with a local audio file
+  // as a last resort. These track the greeting while it plays.
+  const greetingAudioRef = useRef<HTMLAudioElement | null>(null);
+  const greetingWatchdogRef = useRef<number | null>(null);
+  const greetingStartedRef = useRef(false);
+  const greetingSourceRef = useRef<"tts" | "wav">("tts");
+  const [greetingPlaying, setGreetingPlaying] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const clock = useClock();
 
-  // --- Engine call (shared by typed input and voice final transcript) -------
-  function handleSubmit(text: string) {
-    const trimmed = text.trim();
-    if (!trimmed) return;
+  // One session per page. It outlives renders and hang-ups; only "New call" resets it.
+  const sessionRef = useRef<Session | null>(null);
+  function getSession(): Session {
+    if (sessionRef.current === null) {
+      sessionRef.current = createSession({
+        mode: "receptionist",
+        business: DEFAULT_BUSINESS,
+      });
+    }
+    return sessionRef.current;
+  }
 
-    const reply = respond(trimmed, {
-      mode: "receptionist",
-      business: DEFAULT_BUSINESS,
-    });
+  // --- Optional LLM polish bookkeeping --------------------------------------
+  // The session below is always authoritative. The LLM can only swap the text
+  // of an agent turn after the fact; it never touches risk, booking, or alerts.
+  const [replySource, setReplySource] = useState<"AI" | "RULES">("RULES");
+  const epochRef = useRef(0); // bumped by "New call" so late LLM replies are dropped
+  const latestSubmitRef = useRef(0); // only the newest turn's reply is spoken
+  const turnCountRef = useRef(0); // lets us find an agent turn again by index
+  const historyRef = useRef<string[]>([]);
+  const liveRef = useRef(false);
+  useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+
+  // --- Engine call (shared by typed input, presets, and voice) --------------
+  // `speak` is true only for live voice turns; typed replies are never spoken.
+  function handleSubmit(text: string, speak = false): SessionReply | undefined {
+    const trimmed = text.trim();
+    if (!trimmed) return undefined;
+
+    const session = getSession();
+    const reply = session.respond(trimmed); // deterministic reply, shown at once
+
+    const epoch = epochRef.current;
+    const submitId = ++latestSubmitRef.current;
+    const agentIndex = turnCountRef.current + 1;
+    turnCountRef.current += 2;
+    const history = historyRef.current.slice(-12);
+    historyRef.current.push(`Caller: ${trimmed}`);
 
     setTurns((prev) => [
       ...prev,
@@ -77,8 +128,51 @@ export function App() {
       { role: "agent", text: reply.reply },
     ]);
     setLastReply(reply);
+    setBooking(session.getState().booking);
     setInputText("");
+
+    void polishAndFinish({ reply, trimmed, history, epoch, submitId, agentIndex, speak });
     return reply;
+  }
+
+  async function polishAndFinish(args: {
+    reply: SessionReply;
+    trimmed: string;
+    history: string[];
+    epoch: number;
+    submitId: number;
+    agentIndex: number;
+    speak: boolean;
+  }): Promise<void> {
+    const { reply, trimmed, history, epoch, submitId, agentIndex, speak } = args;
+
+    // Skips the LLM for high risk and emergencies; falls back on any failure.
+    const polished = await polishReply({
+      mode: "receptionist",
+      text: trimmed,
+      history,
+      business: DEFAULT_BUSINESS,
+      reply,
+    });
+
+    if (epoch !== epochRef.current) return; // "New call" happened while waiting
+
+    historyRef.current.push(`Agent: ${polished.reply}`);
+    setReplySource(polished.source === "llm" ? "AI" : "RULES");
+
+    if (polished.reply !== reply.reply) {
+      setTurns((prev) =>
+        prev.map((turn, i) =>
+          i === agentIndex && turn.role === "agent" ? { ...turn, text: polished.reply } : turn
+        )
+      );
+    }
+
+    // Speak once, after the final text is known, and only if the call is still
+    // live and no newer turn has superseded this one.
+    if (speak && liveRef.current && submitId === latestSubmitRef.current) {
+      voice.speak(toSpeechText(polished.reply));
+    }
   }
 
   // --- Voice hook -----------------------------------------------------------
@@ -86,10 +180,7 @@ export function App() {
     lang: "en-US",
     onFinalTranscript: (text) => {
       setInterimText("");
-      const reply = handleSubmit(text);
-      if (reply) {
-        voice.speak(reply.reply);
-      }
+      handleSubmit(text, true);
     },
     onInterimTranscript: (text) => {
       setInterimText(text);
@@ -103,16 +194,19 @@ export function App() {
   });
 
   // --- Status effect: reflect voice state in phone status ------------------
+  // The greeting audio counts as speaking.
   useEffect(() => {
     if (!live) return;
-    if (voice.speaking) {
+    if (greetingPlaying) {
+      setCallStatus("LIVE — SPEAKING");
+    } else if (voice.speaking) {
       setCallStatus("LIVE — SPEAKING");
     } else if (voice.listening) {
       setCallStatus("LIVE — LISTENING");
     } else {
       setCallStatus("LIVE — CONNECTED");
     }
-  }, [live, voice.speaking, voice.listening]);
+  }, [live, greetingPlaying, voice.speaking, voice.listening]);
 
   // --- Auto hang up after 60s of caller silence -----------------------------
   useEffect(() => {
@@ -130,20 +224,136 @@ export function App() {
   }, [live, voice.listening, voice.speaking, voice.stop, turns.length, interimText]);
 
   // --- Answer ---------------------------------------------------------------
+  // Use Chrome's own speech voice first so the greeting matches the rest of
+  // the call. The mic stays closed until the greeting ends, so it never
+  // transcribes the greeting. If Chrome never starts speaking, fall back to
+  // the local audio file. The token is bumped by Answer, Hang up, New call,
+  // and unmount, so a greeting that ends or fails late cannot restart a call
+  // that is already over.
+  const answerTokenRef = useRef(0);
+  useEffect(() => {
+    return () => {
+      answerTokenRef.current += 1;
+    };
+  }, []);
+
+  const clearGreetingWatchdog = useCallback(() => {
+    if (greetingWatchdogRef.current !== null) {
+      window.clearTimeout(greetingWatchdogRef.current);
+      greetingWatchdogRef.current = null;
+    }
+  }, []);
+
+  // Stops any greeting audio and detaches its handlers, so a late `ended` or
+  // `error` event cannot restart a call that was hung up or reset.
+  const stopGreetingAudio = useCallback(() => {
+    clearGreetingWatchdog();
+    greetingStartedRef.current = false;
+    greetingSourceRef.current = "tts";
+    const audio = greetingAudioRef.current;
+    greetingAudioRef.current = null;
+    setGreetingPlaying(false);
+    if (!audio) return;
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+    audio.currentTime = 0;
+  }, [clearGreetingWatchdog]);
+
+  useEffect(() => {
+    return () => {
+      stopGreetingAudio();
+    };
+  }, [stopGreetingAudio]);
+
+  // Play the local greeting as a last resort, then open the mic.
+  function playGreetingAudio(token: number) {
+    clearGreetingWatchdog();
+    greetingSourceRef.current = "wav";
+    setGreetingPlaying(true);
+
+    const audio = new Audio(GREETING_AUDIO_SRC);
+    audio.preload = "auto";
+    greetingAudioRef.current = audio;
+
+    let settled = false;
+    let audioTimeout: number | undefined;
+
+    const startListening = () => {
+      if (settled || token !== answerTokenRef.current) return;
+      settled = true;
+      window.clearTimeout(audioTimeout);
+      greetingSourceRef.current = "tts";
+      setGreetingPlaying(false);
+      voice.start();
+    };
+
+    const fail = () => {
+      if (settled || token !== answerTokenRef.current) return;
+      settled = true;
+      window.clearTimeout(audioTimeout);
+      stopGreetingAudio();
+      setGreetingPlaying(false);
+      voice.start();
+      voice.speak(GREETING);
+    };
+
+    audioTimeout = window.setTimeout(fail, 8000);
+    audio.onended = startListening;
+    audio.onerror = fail;
+    void audio.play().catch(fail);
+  }
+
+  // Chrome's speech started or ended. Clear the fallback timer on start, and
+  // open the mic once the greeting has finished.
+  useEffect(() => {
+    if (!live || !greetingPlaying || greetingSourceRef.current !== "tts") return;
+
+    if (voice.speaking) {
+      greetingStartedRef.current = true;
+      clearGreetingWatchdog();
+      return;
+    }
+
+    if (greetingStartedRef.current) {
+      greetingStartedRef.current = false;
+      clearGreetingWatchdog();
+      setGreetingPlaying(false);
+      voice.start();
+    }
+  }, [live, greetingPlaying, voice.speaking, voice.start, clearGreetingWatchdog]);
+
   function handleAnswer() {
     if (!voice.supported) {
       setVoiceError("Voice not supported in this browser — use typed input.");
       return;
     }
+
+    const token = ++answerTokenRef.current;
+    stopGreetingAudio();
     setLive(true);
     setVoiceError(null);
-    setCallStatus("LIVE — CONNECTED");
-    voice.start();
+    greetingStartedRef.current = false;
+    greetingSourceRef.current = "tts";
+    setGreetingPlaying(true);
+    setCallStatus("LIVE — SPEAKING");
+
     voice.speak(GREETING);
+
+    // If Chrome drops the utterance, switch to the local file instead of
+    // leaving the call silent. A successful start clears this timer.
+    greetingWatchdogRef.current = window.setTimeout(() => {
+      if (token !== answerTokenRef.current) return;
+      if (greetingStartedRef.current) return;
+      voice.cancelSpeech();
+      playGreetingAudio(token);
+    }, 3500);
   }
 
   // --- Hang up --------------------------------------------------------------
   function handleHangUp() {
+    stopGreetingAudio();
+    answerTokenRef.current += 1; // a greeting still playing can no longer start the mic
     voice.stop();
     setInterimText("");
     setLive(false);
@@ -152,13 +362,21 @@ export function App() {
 
   // --- New call reset -------------------------------------------------------
   function handleReset() {
+    stopGreetingAudio();
+    answerTokenRef.current += 1; // a greeting still playing can no longer start the mic
     if (live) {
       voice.stop();
       setLive(false);
     }
+    getSession().reset();
+    epochRef.current += 1; // drop any LLM reply still in flight
+    turnCountRef.current = 0;
+    historyRef.current = [];
+    setReplySource("RULES");
     setTurns([]);
     setInputText("");
     setLastReply(null);
+    setBooking({});
     setInterimText("");
     setVoiceError(null);
     setCallStatus("Waiting for caller…");
@@ -178,6 +396,24 @@ export function App() {
     if (!live) setCallStatus("Connected");
   }
 
+  // --- Booking panel state -------------------------------------------------
+  const hasBooking =
+    booking.service !== undefined ||
+    booking.when !== undefined ||
+    booking.name !== undefined;
+  // Three stages, each shown with a text label and its own shape in the CSS.
+  const bookingStage: "progress" | "awaiting" | "confirmed" = lastReply?.confirmed
+    ? "confirmed"
+    : lastReply?.pending === "confirm"
+      ? "awaiting"
+      : "progress";
+  const bookingStatus =
+    bookingStage === "confirmed"
+      ? "Confirmed"
+      : bookingStage === "awaiting"
+        ? "Awaiting confirmation"
+        : "In progress";
+
   // --- LED classes ---------------------------------------------------------
   const lineLedClass =
     `dr-header__led-dot dr-header__led-dot--line${voice.listening && !voice.speaking ? " is-listening" : ""}`;
@@ -186,6 +422,7 @@ export function App() {
 
   return (
     <div className="dr-app">
+      <LivingWeb />
       {/* Skip link */}
       <a href="#dr-main" className="dr-skip-link">
         Skip to main content
@@ -194,13 +431,33 @@ export function App() {
       {/* Masthead */}
       <header className="dr-header" role="banner">
         <div className="dr-header__left">
-          <span className="dr-header__platform" aria-hidden="true">
-            Dead Air // Signal Console
+          <span className="dr-header__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M8 7.5A3.5 3.5 0 0 1 11.5 4h2.2c.7 0 1.3.5 1.5 1.2l1 3.6c.2.6 0 1.3-.5 1.7l-1.7 1.4a14 14 0 0 0 6.1 6.1l1.4-1.7c.4-.5 1.1-.7 1.7-.5l3.6 1c.7.2 1.2.8 1.2 1.5v2.2a3.5 3.5 0 0 1-3.5 3.5C15.8 24 8 16.2 8 7.5Z"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M17 6.5a5.5 5.5 0 0 1 5 5M17 3a9 9 0 0 1 8 8"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                opacity=".45"
+              />
+            </svg>
           </span>
-          <h1 className="dr-header__title">DeadRinger</h1>
-          <p className="dr-header__subtitle">
-            AI receptionist for {DEFAULT_BUSINESS.name}
-          </p>
+          <div className="dr-header__brand-copy">
+            <span className="dr-header__platform" aria-hidden="true">
+              Dead Air
+            </span>
+            <h1 className="dr-header__title">DeadRinger</h1>
+            <p className="dr-header__subtitle">
+              AI receptionist for{" "}
+              <span className="dr-header__business">{DEFAULT_BUSINESS.name}</span>
+            </p>
+          </div>
         </div>
 
         <div className="dr-header__right" aria-hidden="true">
@@ -266,6 +523,12 @@ export function App() {
                   {voiceError}
                 </span>
               )}
+              <span
+                className={`dr-source-badge${replySource === "AI" ? " dr-source-badge--ai" : ""}`}
+              >
+                <span className="sr-only">Reply source: </span>
+                {replySource}
+              </span>
             </div>
 
             {/* Preset keys */}
@@ -287,7 +550,7 @@ export function App() {
                       handleSubmit(preset.text);
                       if (!live) setCallStatus("Connected");
                     }}
-                    aria-label={`Preset: ${preset.text}`}
+                    aria-label={`${preset.label} preset: ${preset.text}`}
                   >
                     {preset.label}
                   </button>
@@ -343,50 +606,59 @@ export function App() {
             )}
           </div>
 
-          {/* Booking panel — only when a booking exists */}
-          {lastReply?.booking !== undefined && (
+          {/* Booking panel — the session's booking, including partial ones */}
+          {hasBooking && (
             <section
-              className="dr-booking"
+              className={`dr-booking dr-booking--${bookingStage}`}
               aria-label="Booking details"
               aria-live="polite"
             >
               <h2 className="dr-booking__heading">Booking</h2>
               <div className="dr-booking__row">
-                <div className="dr-booking__field">
-                  <span className="dr-booking__field-label">Service</span>
-                  <span className="dr-booking__field-leader" aria-hidden="true" />
-                  <span className="dr-booking__field-value">
-                    {lastReply.booking.service}
-                  </span>
-                </div>
-                {lastReply.booking.name !== undefined && (
+                {booking.service !== undefined && (
                   <div className="dr-booking__field">
-                    <span className="dr-booking__field-label">Name</span>
-                    <span className="dr-booking__field-leader" aria-hidden="true" />
+                    <span className="dr-booking__field-label">Service</span>
                     <span className="dr-booking__field-value">
-                      {lastReply.booking.name}
+                      {booking.service}
                     </span>
                   </div>
                 )}
-                {lastReply.booking.when !== undefined && (
+                {booking.when !== undefined && (
                   <div className="dr-booking__field">
                     <span className="dr-booking__field-label">When</span>
-                    <span className="dr-booking__field-leader" aria-hidden="true" />
                     <span className="dr-booking__field-value">
-                      {lastReply.booking.when}
+                      {booking.when}
                     </span>
                   </div>
                 )}
+                {booking.name !== undefined && (
+                  <div className="dr-booking__field">
+                    <span className="dr-booking__field-label">Name</span>
+                    <span className="dr-booking__field-value">
+                      {booking.name}
+                    </span>
+                  </div>
+                )}
+                <div className="dr-booking__field">
+                  <span className="dr-booking__field-label">Status</span>
+                  <span
+                    className={`dr-booking__status dr-booking__status--${bookingStage}`}
+                  >
+                    {bookingStatus}
+                  </span>
+                </div>
               </div>
             </section>
           )}
 
           {/* Risk meter */}
-          <RiskMeter
-            score={lastReply?.risk.score ?? 0}
-            level={lastReply?.risk.level ?? "low"}
-            reasons={lastReply?.risk.reasons ?? []}
-          />
+          <div className="dr-panel">
+            <RiskMeter
+              score={lastReply?.risk.score ?? 0}
+              level={lastReply?.risk.level ?? "low"}
+              reasons={lastReply?.risk.reasons ?? []}
+            />
+          </div>
 
           {/* Alert panel */}
           <AlertPanel
@@ -410,6 +682,8 @@ export function App() {
           </div>
         </aside>
       </main>
+
+      <HalloweenLayer />
     </div>
   );
 }
